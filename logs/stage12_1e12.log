@@ -1,0 +1,30 @@
+===========================================================================
+ZERO-TRUST C++20 STAGE 1 (BINARY GOLDBACH) + STAGE 2 (PRIME SQUARES BRIDGE)
+  DELTA2 = 1000000000000 | P3 = 1650000000 | base sieve up to 1000100 | threads = 16
+===========================================================================
+Precomputed 78503 base odd primes up to 1000100 (last = 1000099).
+[Stage 1] Verified small range [6, 131136] directly (max minimal p = 331).
+[Stage 1] Launching Binary Goldbach [6, 1000000000000] across 59605 segments (16 OpenMP threads)...
+  [Stage 1] 5000 / 59605 segs (8.4%) | 14.0s elapsed
+  [Stage 1] 10000 / 59605 segs (16.8%) | 27.4s elapsed
+  [Stage 1] 15000 / 59605 segs (25.2%) | 40.1s elapsed
+  [Stage 1] 20000 / 59605 segs (33.6%) | 53.0s elapsed
+  [Stage 1] 25000 / 59605 segs (41.9%) | 65.4s elapsed
+  [Stage 1] 30000 / 59605 segs (50.3%) | 76.3s elapsed
+  [Stage 1] 35000 / 59605 segs (58.7%) | 88.8s elapsed
+  [Stage 1] 40000 / 59605 segs (67.1%) | 100.6s elapsed
+  [Stage 1] 45000 / 59605 segs (75.5%) | 112.3s elapsed
+  [Stage 1] 50000 / 59605 segs (83.9%) | 123.9s elapsed
+  [Stage 1] 55000 / 59605 segs (92.3%) | 135.7s elapsed
+  [Stage 1] 59605 / 59605 segs (100.0%) | 146.3s elapsed
+[Stage 1 DONE] Verified ALL 499999999998 even integers in [6, 1000000000000] = p1 + p2 (p1,p2 >= 3) in 146.29s!
+  Max minimal Goldbach prime = 3457 | fallback_hits = 6647547 | extreme_td_hits = 0
+
+[Stage 2 DONE] Verified ALL 81809267 primes in [5, 1650000000] (last prime = 1649999987) in 0.14s!
+  max prime gap = 292 | max(p_{k+1}^2 - p_k^2) = 864248463072 <= DELTA2 - 6 = 999999999994
+  >>> CERTIFIED STAGE 2: Every odd integer M in [31, 2722500957100000169] is p1+p2+p3^2 (p1,p2>=3, p3>=5)! <<<
+
+[DETERMINISTIC SQUARE BRIDGE CEILINGS FROM STAGE 1 DELTA2 = 1000000000000]
+  Theorem 1  (p1+p2+x^2):   bridges ALL N in [9,  6.250e+22] (analytic N0 = 1e15 -> 6.2e+07x margin!)
+  Theorem 2a (p1+p2+2x^2):  bridges EVEN N in [8, 1.250e+23] (analytic N0 = 1e15 -> 1.2e+08x margin!)
+  Theorem 2b (p1+p2+3x^2):  bridges ALL N in [17, 2.083e+22] (analytic N0 = 1e15 -> 2.1e+07x margin!)

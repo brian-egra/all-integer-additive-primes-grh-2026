@@ -1,0 +1,1485 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{corollary}[lemma]{Corollary}
+\newtheorem{manualtheoreminner}{Theorem}
+\newenvironment{manualtheorem}[1]{%
+  \renewcommand\themanualtheoreminner{#1}%
+  \providecommand\theHmanualtheoreminner{}%
+  \renewcommand\theHmanualtheoreminner{#1}%
+  \manualtheoreminner
+}{\endmanualtheoreminner}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}[section]
+
+\numberwithin{equation}{section}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\im}{\mathrm{i}}
+\newcommand{\abs}[1]{\lvert #1 \rvert}
+\newcommand{\norm}[1]{\lVert #1 \rVert}
+\newcommand{\Ssing}{\mathfrak{S}}
+\newcommand{\Maj}{\mathfrak{M}}
+\newcommand{\Min}{\mathfrak{m}}
+
+\title[All-Integer Hybrid Additive Prime Theorems under Dirichlet GRH]{%
+All-Integer Hybrid Additive Prime Theorems under Dirichlet GRH:\\
+$p_1 + p_2 + ax^2$ ($a \in \{1,2,3\}$) and $p_1 + p_2 + p_3^2 + p_4^2$}
+
+\author{Brian Daley}
+\address{Egra}
+\email{brian@egra.ai}
+\date{December 2, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Conditional on the Generalized Riemann Hypothesis for all primitive Dirichlet $L$-functions
+$L(s,\chi)$ (Dirichlet GRH), we establish four complete all-integer hybrid additive prime theorems
+with exact finite exception sets:
+\begin{enumerate}[label=(\roman*)]
+\item Every integer $N \ge 5$ is of the form $p_1 + p_2 + x^2$ with primes $p_1, p_2 \ge 2$ and
+      integer $x \ge 1$ (exact exceptions $\{1,2,3,4\}$); with odd primes $p_1, p_2 \ge 3$, every
+      integer $N = 7$ or $N \ge 9$ is representable (exact exceptions $\{1,2,3,4,5,6,8\}$).
+\item Every even integer $N \ge 6$ is of the form $p_1 + p_2 + 2x^2$ with primes $p_1, p_2 \ge 2$
+      and $x \ge 1$ (exact even exceptions $\{2,4\}$); with odd primes $p_1, p_2 \ge 3$, every even
+      $N \ge 8$ is representable (exact even exceptions $\{2,4,6\}$).
+\item Every integer $N \ge 7$ with $N \neq 14$ is of the form $p_1 + p_2 + 3x^2$ with primes
+      $p_1, p_2 \ge 2$ and $x \ge 1$ (exact exceptions $\{1,2,3,4,5,6,14\}$); with odd primes
+      $p_1, p_2 \ge 3$, every $N \in \{9,11,13,15\}$ or $N \ge 17$ is representable (exact
+      exceptions $\{1,\dots,8,10,12,14,16\}$).
+\item Every even integer $N \ge 12$ is of the form $p_1 + p_2 + p_3^2 + p_4^2$ with primes
+      $p_i \ge 2$ (exact even exceptions $\{2,4,6,8,10\}$); every even $N \ge 24$ holds with odd
+      primes $p_i \ge 3$; and every even $N \ge 56$ holds with $p_1, p_2 \ge 3$ and $p_3, p_4 \ge 5$.
+\end{enumerate}
+The analytic circle method uses Laplace-smoothed exponential weights, closed-form Jensen integration
+of the explicit zero-counting theorem of Bennett--Martin--O'Bryant--Rechnitzer (2021) and Rosser (1941),
+an exact quadratic-character pullback yielding $L^2$-orthogonality for prime-square exponential sums,
+and a sieve-free fourth-moment bound for prime squares via unique factorization in $\Z[\im]$ and
+Mellin inversion. The resulting explicit inequalities and constants are evaluated in 256-bit
+outward-rounded FLINT Arb ball arithmetic at $N_0 = 10^{15}$ (Theorems~\ref{thm:1}--\ref{thm:2b})
+and $N_0 = 10^{26}$ (Theorem~\ref{thm:3}), and extended to all $N \ge N_0$ via explicit monotonicity
+proofs. The finite ranges are closed by a self-contained C++20 computation (zero external tables,
+zero probabilistic primality testing): Stage~1 verifies binary Goldbach on $[6, 10^{12}]$; Stage~2
+verifies all prime-square gaps up to $1.65 \times 10^9$ (reaching
+$\Delta_3 = 2{,}722{,}500{,}957{,}100{,}000{,}169$); and Stage~3 certifies $37{,}278{,}646$ primes
+from $5$ to $10{,}000{,}000{,}044{,}647$ via recursive Pocklington (1914) certification, bridging
+past $10^{26}$. All finite exceptions, small witnesses, modular arithmetic lemmas, bridge inductions,
+and master assemblies are formally verified in standalone zero-import Lean~4.35.0.
+\end{abstract}
+
+\maketitle
+
+%=============================================================================
+\section{Introduction and Main Results}
+%=============================================================================
+
+Hybrid additive problems combining primes with squares sit naturally between the binary Goldbach
+conjecture and Waring--Goldbach problems. In their 1923 memoir~\cite{HL1923}, Hardy and Littlewood
+formulated quantitative conjectures for additive representations by primes and squares. Following
+Vinogradov's method, Hua~\cite{Hua1938} proved unconditionally that almost all integers in the
+admissible residue classes are sums of one prime and two squares of primes ($p_1 + p_2^2 + p_3^2$),
+from which it follows that every sufficiently large even integer admits a representation as two
+primes and two squares of primes:
+\begin{equation}\label{eq:two-p-two-sq}
+N = p_1 + p_2 + p_3^2 + p_4^2.
+\end{equation}
+More recently, Languasco and Zaccagnini~\cite{LZ2016} studied sums of one prime and two squares of
+primes in short intervals under the Riemann Hypothesis (RH), and Platt and Trudgian~\cite{PT2015} established explicit
+bounds for Linnik-type approximations to Goldbach's conjecture and related additive problems. To our
+knowledge, however, no effective threshold $N_0$ for any of the equations $N = p_1 + p_2 + ax^2$
+($a \in \{1,2,3\}$) or $N = p_1 + p_2 + p_3^2 + p_4^2$ has previously been reduced to a range
+accessible to direct finite verification to yield complete all-integer theorems with exact exception
+lists.
+
+All theorems in this paper are proved \emph{conditionally on the Generalized Riemann Hypothesis for
+all primitive Dirichlet $L$-functions $L(s,\chi)$} (Dirichlet GRH). No Dedekind, Artin, or
+automorphic $L$-function GRH is used anywhere.
+
+\begin{remark}[Status of Dirichlet GRH]
+Our results are strictly conditional on Dirichlet GRH. On November 20, 2026, L.~Alp\"oge announced a
+computer-checked Lean~4 formalization claiming a proof of Dirichlet GRH; this announcement is
+preliminary and has not yet undergone traditional peer review (see the verification tracking page
+\url{https://math.mit.edu/~drew/grh/} and the preliminary note of Zhang~\cite{Zhang2026}). Our
+proofs depend only on the truth of Dirichlet GRH and remain completely independent of any specific
+approach to it.
+\end{remark}
+
+\begin{manualtheorem}{1}[Two primes and a positive square]\label{thm:1}
+Assume Dirichlet GRH for all primitive Dirichlet $L$-functions.
+\begin{enumerate}[label=(\alph*)]
+\item Every integer $N \ge 5$ can be written as $N = p_1 + p_2 + x^2$ with primes $p_1, p_2 \ge 2$
+      and an integer $x \ge 1$. The exact exception set in $\Z_{\ge 1}$ is $\{1, 2, 3, 4\}$.
+\item Every integer $N = 7$ or $N \ge 9$ can be written as $N = p_1 + p_2 + x^2$ with odd primes
+      $p_1, p_2 \ge 3$ and an integer $x \ge 1$. The exact exception set in $\Z_{\ge 1}$ is
+      $\{1, 2, 3, 4, 5, 6, 8\}$.
+\end{enumerate}
+In particular, every even $N \ge 10$ is $p_1 + p_2 + 4k^2$ ($k \ge 1$) and every odd $N \ge 7$ is
+$p_1 + p_2 + (2k+1)^2$ ($k \ge 0$) with odd primes $p_1, p_2$.
+\end{manualtheorem}
+
+\begin{manualtheorem}{2a}[Two primes and twice a positive square]\label{thm:2a}
+Assume Dirichlet GRH for all primitive Dirichlet $L$-functions.
+\begin{enumerate}[label=(\alph*)]
+\item Every even integer $N \ge 6$ can be written as $N = p_1 + p_2 + 2x^2$ with primes
+      $p_1, p_2 \ge 2$ and an integer $x \ge 1$. The exact exception set among positive even integers
+      is $\{2, 4\}$.
+\item Every even integer $N \ge 8$ can be written as $N = p_1 + p_2 + 2x^2$ with odd primes
+      $p_1, p_2 \ge 3$ and an integer $x \ge 1$. The exact exception set among positive even integers
+      is $\{2, 4, 6\}$.
+\end{enumerate}
+\end{manualtheorem}
+
+\begin{remark}[Odd $N$ in Theorem~\ref{thm:2a}]
+If $N$ is odd and $N = p_1 + p_2 + 2x^2$, then parity forces one of $p_1, p_2$ to equal $2$,
+reducing the equation to Goldbach's disproved conjecture $N - 2 = p + 2x^2$, which fails at
+$N - 2 = 5777$ and $N - 2 = 5993$ (so $N = 5779, 5995$ have no representation). Thus the genuine
+ternary theorem for $p_1 + p_2 + 2x^2$ is strictly for even $N$.
+\end{remark}
+
+\begin{manualtheorem}{2b}[Two primes and thrice a positive square]\label{thm:2b}
+Assume Dirichlet GRH for all primitive Dirichlet $L$-functions.
+\begin{enumerate}[label=(\alph*)]
+\item Every integer $N \ge 7$ with $N \neq 14$ can be written as $N = p_1 + p_2 + 3x^2$ with primes
+      $p_1, p_2 \ge 2$ and an integer $x \ge 1$. The exact exception set in $\Z_{\ge 1}$ is
+      $\{1, 2, 3, 4, 5, 6, 14\}$.
+\item Every integer $N \in \{9, 11, 13, 15\}$ or $N \ge 17$ can be written as $N = p_1 + p_2 + 3x^2$
+      with odd primes $p_1, p_2 \ge 3$ and an integer $x \ge 1$. The exact exception set in
+      $\Z_{\ge 1}$ is $\{1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16\}$.
+\end{enumerate}
+\end{manualtheorem}
+
+\begin{manualtheorem}{3}[Two primes and two squares of primes]\label{thm:3}
+Assume Dirichlet GRH for all primitive Dirichlet $L$-functions.
+\begin{enumerate}[label=(\alph*)]
+\item Every even integer $N \ge 12$ can be written as $N = p_1 + p_2 + p_3^2 + p_4^2$ with primes
+      $p_1, p_2, p_3, p_4 \ge 2$. The exact exception set among positive even integers is
+      $\{2, 4, 6, 8, 10\}$.
+\item Every even integer $N \ge 24$ can be written as $N = p_1 + p_2 + p_3^2 + p_4^2$ with odd
+      primes $p_1, p_2, p_3, p_4 \ge 3$. The exact exception set among positive even integers is
+      $\{2, 4, \dots, 22\}$.
+\item Every even integer $N \ge 56$ can be written as $N = p_1 + p_2 + p_3^2 + p_4^2$ with odd
+      primes $p_1, p_2 \ge 3$ and primes $p_3, p_4 \ge 5$. The exact exception set among positive
+      even integers is $\{2, 4, \dots, 54\}$.
+\end{enumerate}
+\end{manualtheorem}
+
+\subsection{Architecture and Explicit Trust Boundary}
+Table~\ref{tab:trust} separates what is proved analytically in this manuscript, what numerical
+inequalities are evaluated in 256-bit FLINT Arb, what finite ranges are verified in C++20, and
+what combinatorial and assembly statements are formally checked in the Lean~4.35.0 kernel.
+
+\begin{table}[ht]
+\centering
+\caption{Verification architecture and explicit trust boundary.}
+\label{tab:trust}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{7.1cm}@{}}
+\toprule
+\textbf{Component} & \textbf{Source / Artifact} & \textbf{Exact Scope Verified} \\
+\midrule
+Analytic inputs \& proofs & Sections~\ref{sec:grh}--\ref{sec:thm3} + citations &
+Dirichlet GRH (assumed); BMOR~(2021) Thm~1.1~\cite{BMOR2021}; Rosser~(1941) Thm~19~\cite{Rosser1941};
+Rosser--Schoenfeld~(1962) Thms~12, 13, 15~\cite{RS1962}; circle-method, Mellin, Euler--Maclaurin,
+and monotonicity proofs (Lemmas~\ref{lem:mono-ax2}, \ref{lem:mono-thm3}). \\
+\addlinespace[3pt]
+Numerical certification & \texttt{analytic/cert\_analytic\_arb.cpp} &
+256-bit outward-rounded FLINT Arb evaluation of algebraic/calculus lemmas J1--J8, the twin-prime
+constant and singular-series lower bounds (Sections~\ref{sec:ax2} and~\ref{sec:thm3}), fourth-moment
+Euler products and Mellin constants (Section~\ref{sec:S2-L4}), $\zeta(3/2)<2.613$, and main-term
+dominance at $N_0 = 10^{15}$ (Theorems~\ref{thm:1}--\ref{thm:2b}) and $N_0 = 10^{26}$ (Theorem~\ref{thm:3}). \\
+\addlinespace[3pt]
+Finite bridge Stages~1--2 & \texttt{bridge/goldbach\_and\_stage2.cpp} &
+Self-contained segmented Sieve of Eratosthenes + bit-parallel shift-OR: binary Goldbach on
+$[6, 10^{12}]$ and all prime-square gaps on $[5, 1.65 \times 10^9]$
+($\Delta_3 = 2{,}722{,}500{,}957{,}100{,}000{,}169$). \\
+\addlinespace[3pt]
+Finite bridge Stage~3 & \texttt{bridge/stage3\_pocklington.cpp} &
+$37{,}278{,}646$ primes from $5$ to $10{,}000{,}000{,}044{,}647$, each certified prime by recursive
+elementary Pocklington~(1914) theorem (zero Miller--Rabin trust), bridging even $N \in [56, 10^{26}]$. \\
+\addlinespace[3pt]
+Lean~4.35.0 assembly & \texttt{lean/GrhAdditivePrimes.lean} &
+Standalone zero-import proofs (zero \texttt{sorry}, zero \texttt{native\_decide}, standard core
+axioms only) of \texttt{noDivIn\_sound}, mod-24/mod-12/AM-GM lemmas, all finite exception sets \&
+small witnesses, square-bridge \& Stage~2/3 ladder inductions, concrete endpoint checks, and master
+assembly theorems taking the analytic and C++ certificates as explicit hypotheses. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=============================================================================
+\section{Exponential Sums and Explicit Dirichlet GRH Bounds}\label{sec:grh}
+%=============================================================================
+
+Throughout, write $e(t) := \e^{2\pi \im t}$, and denote by $\Lambda$, $\mu$, $\varphi$, and $\omega(m)$
+the von Mangoldt function, the M\"obius function, Euler's totient function, and the number of distinct
+prime divisors of $m \ge 1$, respectively; write $\sum_{b \bmod^* q}$ for summation over
+$1 \le b \le q$ with $\gcd(b,q) = 1$, and $\mathbb{P}_{\ge k}$ for the set of primes $p \ge k$.
+For a target integer $N \ge 10^{15}$ and $a \in \{1, 2, 3\}$, define the Laplace-smoothed exponential
+sums
+\begin{align}
+S_1(\alpha) &:= \sum_{n \ge 1} \Lambda(n)\,\e^{-n/N} e(n\alpha), \label{eq:S1}\\
+\Theta_a(\alpha) &:= \sum_{x \ge 1} \e^{-ax^2/N} e(ax^2\alpha), \label{eq:Theta}\\
+S_2(\alpha) &:= \sum_{n \ge 1} \Lambda(n)\,\e^{-n^2/N} e(n^2\alpha). \label{eq:S2}
+\end{align}
+By orthogonality of $e(m\alpha)$ on $[0,1]$, the smoothing weight $\e^{-N/N} = \e^{-1}$ factors out
+identically:
+\begin{align}
+R_a(N) &:= \int_0^1 S_1(\alpha)^2 \Theta_a(\alpha) e(-N\alpha)\,d\alpha
+  = \e^{-1} \sum_{\substack{n_1 + n_2 + ax^2 = N \\ n_1,n_2,x \ge 1}} \Lambda(n_1)\Lambda(n_2), \label{eq:Ra}\\
+R_{\mathrm{HL}}(N) &:= \int_0^1 S_1(\alpha)^2 S_2(\alpha)^2 e(-N\alpha)\,d\alpha
+  = \e^{-1} \sum_{\substack{n_1 + n_2 + n_3^2 + n_4^2 = N \\ n_1,n_2,n_3,n_4 \ge 1}}
+    \Lambda(n_1)\Lambda(n_2)\Lambda(n_3)\Lambda(n_4). \label{eq:RHL}
+\end{align}
+Whenever $\alpha = r/q + \beta$ with $\gcd(r,q) = 1$, we introduce the dimensionless frequency
+variables
+\begin{equation}\label{eq:z-R-delta}
+\theta := N\beta, \qquad u := 2\pi\abs{\theta}, \qquad z := \frac{1 - 2\pi\im\theta}{N}, \qquad
+R := \sqrt{1 + u^2} = N\abs{z},
+\end{equation}
+and write $z = (R/N)\e^{-\im\phi}$ with $\phi = \arctan(2\pi\theta) \in (-\pi/2, \pi/2)$ and
+$\delta := \pi/2 - \abs{\phi} = \arctan(1/u) \in (0, \pi/2]$. We have the elementary inequality
+\begin{equation}\label{eq:delta-inv}
+\frac{1}{\delta} = \frac{1}{\arctan(1/u)} \le u + \frac{2}{\pi} \qquad (\forall\, u \ge 0).
+\end{equation}
+Indeed, at $u = 0$ both sides equal $2/\pi$; for $x = 1/u > 0$, let $g(x) := (\arctan x)^{-1} - x^{-1}$.
+The auxiliary function $k(x) := \arctan x - x(1+x^2)^{-1/2}$ satisfies $k(0) = 0$ and
+$k'(x) = (1+x^2)^{-1} - (1+x^2)^{-3/2} > 0$ for $x > 0$, so $\arctan x > x(1+x^2)^{-1/2}$.
+Hence $g'(x) = x^{-2} - (1+x^2)^{-1}(\arctan x)^{-2} > 0$ for all $x > 0$, whence
+$g(x) < \lim_{t\to\infty} g(t) = 2/\pi$, proving~\eqref{eq:delta-inv}.
+
+\subsection{Explicit \texorpdfstring{$L^2$}{L2} Bound for \texorpdfstring{$S_1$}{S1}}
+
+\begin{lemma}[$L^2$-norm of $S_1$]\label{lem:L2S1}
+For every $N \ge 1$,
+\begin{equation}\label{eq:L2S1}
+\int_0^1 \abs{S_1(\alpha)}^2\,d\alpha \le 0.519415\, N \ln N + 0.103883\, N.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By Parseval's identity and $\Lambda(n) \le \ln n = \ln N + \ln(n/N)$,
+\[
+\int_0^1 \abs{S_1(\alpha)}^2\,d\alpha = \sum_{n \ge 1} \Lambda(n)^2 \e^{-2n/N}
+\le (\ln N)\sum_{n \ge 1} \Lambda(n)\e^{-2n/N} + \sum_{n > N} \Lambda(n)\ln(n/N)\e^{-2n/N}.
+\]
+By Rosser--Schoenfeld~\cite[Theorem~12]{RS1962}, $\psi(t) = \sum_{n \le t}\Lambda(n) \le 1.03883\,t$
+for all $t \ge 0$. Integrating by parts on the first sum gives
+\[
+\sum_{n \ge 1} \Lambda(n)\e^{-2n/N} = \frac{2}{N}\int_1^\infty \psi(t)\e^{-2t/N}\,dt
+\le 1.03883 \cdot \frac{2}{N}\int_0^\infty t\e^{-2t/N}\,dt = 0.519415\, N.
+\]
+For $u \ge 1$, the function $h(u) = (\ln u)\e^{-u}$ has unique critical point $u_0 \ln u_0 = 1$
+satisfying $1.76 < u_0 < 1.77$ (verified in 256-bit Arb, Lemma~J2), whence
+$h(u) \le h(u_0) = \frac{1}{u_0 \e^{u_0}} < \frac{1}{1.76\,\e^{1.76}} < 0.10$. Thus for $n > N$,
+$\ln(n/N)\e^{-2n/N} \le 0.10\,\e^{-n/N}$, and integrating by parts once more yields
+\[
+\sum_{n > N} \Lambda(n)\ln(n/N)\e^{-2n/N}
+\le 0.10\sum_{n \ge 1}\Lambda(n)\e^{-n/N}
+= \frac{0.10}{N}\int_1^\infty \psi(t)\e^{-t/N}\,dt \le 0.103883\, N. \qedhere
+\]
+\end{proof}
+
+\subsection{Character Decomposition and Exact \texorpdfstring{$L^2$}{L2}-Orthogonality for \texorpdfstring{$E_1$}{E1} and \texorpdfstring{$E_2$}{E2}}
+
+For $\alpha = r/q + \beta$ with $\gcd(r,q) = 1$, splitting off terms with $\gcd(n,q) > 1$ and
+expanding via Dirichlet characters $\chi \bmod q$ gives
+\begin{align}
+S_1(r/q + \beta) &= M_1(r/q + \beta) + E_1(r/q + \beta), &
+M_1(r/q + \beta) &:= \frac{\mu(q)}{\varphi(q)}\,\frac{1}{z}, \label{eq:S1-decomp}\\
+S_2(r/q + \beta) &= M_2(r/q + \beta) + E_2(r/q + \beta), &
+M_2(r/q + \beta) &:= \frac{G^*(q,r)}{\varphi(q)}\,\frac{\sqrt{\pi}}{2\sqrt{z}}, \label{eq:S2-decomp}
+\end{align}
+where $G^*(q,r) := \sum_{b \bmod^* q} e(rb^2/q)$ is the coprime quadratic Gauss sum and
+\begin{align}
+E_1(r/q + \beta) &= \frac{1}{\varphi(q)}\sum_{\chi \bmod q} \tau(\bar{\chi})\chi(r) E_1(\chi,\beta)
+  + R_{1,\gcd}(r/q + \beta), \label{eq:E1-char}\\
+E_2(r/q + \beta) &= \frac{1}{\varphi(q)}\sum_{\chi \bmod q} G(\chi,r) E_2(\chi,\beta)
+  + R_{2,\gcd}(r/q + \beta), \label{eq:E2-char}
+\end{align}
+with $\tau(\bar{\chi}) = \sum_{b \bmod^* q}\bar{\chi}(b)e(b/q)$,
+$G(\chi,r) = \sum_{b \bmod^* q}\bar{\chi}(b)e(rb^2/q)$, and
+\begin{align*}
+E_1(\chi,\beta) &:= \sum_{n \ge 1}\Lambda(n)\chi(n)\e^{-nz} - \mathbf{1}_{\chi=\chi_0}\frac{1}{z}, \\
+E_2(\chi,\beta) &:= \sum_{n \ge 1}\Lambda(n)\chi(n)\e^{-n^2 z} - \mathbf{1}_{\chi=\chi_0}\frac{\sqrt{\pi}}{2\sqrt{z}}, \\
+R_{j,\gcd}(r/q+\beta) &:= \sum_{\substack{n \ge 1 \\ \gcd(n,q)>1}} \Lambda(n)\,\e^{-n^j/N} e(n^j(r/q+\beta))
+  \qquad (j \in \{1,2\}).
+\end{align*}
+
+\begin{lemma}[Exact $L^2$-orthogonality via quadratic-character pullback]\label{lem:pullback}
+For every modulus $q \ge 1$, every $\beta \in \R$, and both $j \in \{1, 2\}$,
+\begin{equation}\label{eq:L2-orth}
+\sum_{r \bmod^* q} \abs{E_j(r/q + \beta)}^2
+\le q \Bigl(\max_{\chi \bmod q} \abs{E_j(\chi,\beta)} + \max_{r \bmod^* q}\abs{R_{j,\gcd}(r/q+\beta)}\Bigr)^2,
+\end{equation}
+and consequently $\sum_{r \bmod^* q}\abs{E_j(r/q+\beta)} \le \sqrt{q\varphi(q)}(\max_\chi\abs{E_j(\chi,\beta)} + \max_r\abs{R_{j,\gcd}})$.
+Moreover, for $j = 1$ we have the pointwise bound
+$\abs{E_1(r/q+\beta)} \le \sqrt{q}(\max_\chi \abs{E_1(\chi,\beta)} + \abs{R_{1,\gcd}})$.
+\end{lemma}
+
+\begin{proof}
+For $j = 1$, orthogonality of Dirichlet characters over $r \bmod^* q$ and the bound
+$\abs{\tau(\bar{\chi})} \le \sqrt{q}$ yield
+\[
+\sum_{r \bmod^* q}\Bigl\lvert\frac{1}{\varphi(q)}\sum_{\chi \bmod q}\tau(\bar{\chi})\chi(r)E_1(\chi,\beta)\Bigr\rvert^2
+= \frac{1}{\varphi(q)}\sum_{\chi \bmod q}\abs{\tau(\bar{\chi})}^2\abs{E_1(\chi,\beta)}^2
+\le q \max_{\chi \bmod q}\abs{E_1(\chi,\beta)}^2,
+\]
+and the pointwise bound follows directly from the triangle inequality since $\abs{\tau(\bar{\chi})} \le \sqrt{q}$.
+
+For $j = 2$, every character $\eta \bmod q$ pulls back along the squaring homomorphism
+$b \mapsto b^2$ on $(\Z/q\Z)^\times$ to a unique character $\chi_\eta(b) := \eta(b^2)$.
+Expanding $e(rb^2/q) = \frac{1}{\varphi(q)}\sum_{\eta \bmod q}\tau(\bar{\eta})\eta(r)\eta(b^2)$
+(valid for every $b$ coprime to $q$ since $\gcd(r,q) = 1$, as
+$\frac{1}{\varphi(q)}\sum_{\eta}\sum_{c \bmod^* q} e(c/q)\bar{\eta}(c)\eta(rb^2) = e(rb^2/q)$)
+and substituting into $G(\chi,r)$ gives
+\[
+G(\chi,r) = \frac{1}{\varphi(q)}\sum_{\eta \bmod q} \tau(\bar{\eta})\eta(r)
+  \sum_{b \bmod^* q}\bar{\chi}(b)\eta(b^2)
+= \sum_{\substack{\eta \bmod q \\ \chi_\eta = \chi}} \tau(\bar{\eta})\eta(r).
+\]
+Summing over $\chi \bmod q$ collapses the double sum into a single orthogonal expansion over $\eta \bmod q$:
+\[
+\frac{1}{\varphi(q)}\sum_{\chi \bmod q} G(\chi,r) E_2(\chi,\beta)
+= \frac{1}{\varphi(q)}\sum_{\eta \bmod q} \tau(\bar{\eta})\eta(r) E_2(\chi_\eta,\beta).
+\]
+Applying Parseval's identity over $r \bmod^* q$ and $\abs{\tau(\bar{\eta})} \le \sqrt{q}$ gives
+\[
+\sum_{r \bmod^* q}\Bigl\lvert\frac{1}{\varphi(q)}\sum_{\chi \bmod q} G(\chi,r)E_2(\chi,\beta)\Bigr\rvert^2
+= \frac{1}{\varphi(q)}\sum_{\eta \bmod q}\abs{\tau(\bar{\eta})}^2\abs{E_2(\chi_\eta,\beta)}^2
+\le q \max_{\chi \bmod q}\abs{E_2(\chi,\beta)}^2.
+\]
+Finally, Minkowski's inequality in $L^2((\Z/q\Z)^\times)$ combines the character sum with
+$\norm{R_{j,\gcd}}_2 \le \sqrt{\varphi(q)}\max_r\abs{R_{j,\gcd}} \le \sqrt{q}\max_r\abs{R_{j,\gcd}}$,
+proving~\eqref{eq:L2-orth}; Cauchy--Schwarz gives the $L^1$ bound.
+\end{proof}
+
+\subsection{Explicit Closed-Form Dirichlet GRH Bounds for \texorpdfstring{$E_1(\chi,\beta)$}{E1} and \texorpdfstring{$E_2(\chi,\beta)$}{E2}}
+
+Let $\chi \bmod q$ be induced by a primitive character $\chi^* \bmod q^*$ ($q^* \mid q$).
+Replacing $\chi$ by $\chi^*$ introduces the imprimitive discrepancy
+\[
+R_{j,\mathrm{imprim}}(\chi,\beta) := \sum_{\substack{p^k \ge 2 \\ p \mid q,\, p \nmid q^*}}
+  (\ln p)\chi^*(p^k)\e^{-p^{jk} z},
+\]
+and both $\abs{R_{j,\mathrm{imprim}}}$ and $\abs{R_{j,\gcd}}$ are bounded identically: for each prime
+$p \mid q$, there are at most $\lfloor \ln N / \ln p \rfloor$ powers $p^k \le N$ (each contributing
+at most $\ln p$, total $\le \ln N$), while the tail $p^k > N$ contributes at most
+$(\ln p)\sum_{m \ge 1}\e^{-2^{m-1}} < 0.582\ln p$; summing over $p \mid q$ with
+$\omega(q) \le \ln q / \ln 2$ and $\sum_{p \mid q}\ln p \le \ln q$ gives
+\begin{equation}\label{eq:Rimprim-Rgcd}
+\abs{R_{j,\mathrm{imprim}}(\chi,\beta)} + \abs{R_{j,\gcd}(r/q+\beta)}
+\le 2\Bigl(\frac{\ln q}{\ln 2}\ln N + 0.582\ln q\Bigr).
+\end{equation}
+
+By Mellin inversion of $\e^{-x}$ and $\e^{-x^2}$, shifting the contour from $\operatorname{Re}(s) = 2$
+to $\operatorname{Re}(s) = -1/2$, we obtain under Dirichlet GRH (every nontrivial zero of $L(s,\chi^*)$
+has the form $\rho = \tfrac{1}{2} + \im\gamma$, $\gamma \in \R$):
+\begin{align}
+E_1(\chi^*,\beta) &= -\sum_\rho \Gamma(\rho) z^{-\rho} + R_{1,0}(\chi^*,z) + R_{1,-1/2}(\chi^*,z),
+  \label{eq:E1-mellin}\\
+E_2(\chi^*,\beta) &= -\frac{1}{2}\sum_\rho \Gamma(\rho/2) z^{-\rho/2} + R_{2,0}(\chi^*,z) + R_{2,-1/2}(\chi^*,z),
+  \label{eq:E2-mellin}
+\end{align}
+where $R_{j,0}$ is the residue at $s=0$ and $R_{j,-1/2}$ is the shifted line integral on
+$\operatorname{Re}(s) = -1/2$.
+
+\begin{lemma}[Closed-form Dirichlet GRH bound for $E_1$]\label{lem:E1-bound}
+Assume Dirichlet GRH. For all $N \ge 10^{15}$, $1 \le q \le N^{1/2}$, $\chi \bmod q$, and
+$\theta = N\beta \in \R$ with $R = \sqrt{1 + 4\pi^2\theta^2} \le 9 N^{1/2}$, let
+$W := \ln(\max(q,2)\cdot(3.4 + 2\pi\abs{\theta}))$. Then
+\begin{equation}\label{eq:E1-closed}
+\abs{E_1(\chi,\beta)} + \abs{R_{1,\gcd}(r/q+\beta)}
+\le N^{1/2}\Bigl[\sqrt{\frac{2}{\pi}}\, R^{1/2} W + R^{-1/2}(2.20\, W + 15.0)\Bigr] + E_{\mathrm{low}}(q,N),
+\end{equation}
+where
+\begin{equation}\label{eq:Elow}
+E_{\mathrm{low}}(q,N) := 2\Bigl(\frac{\ln q}{\ln 2}\ln N + 0.582\ln q\Bigr)
+  + \ln N + 5\ln(q + 10) + 25.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $\abs{\Gamma(\tfrac{1}{2}+\im\gamma)} = \sqrt{\pi/\cosh(\pi\gamma)} \le \sqrt{2\pi}\,\e^{-\pi\abs{\gamma}/2}$
+and $\abs{z^{-\rho}} = (N/R)^{1/2}\e^{-\gamma\phi}$, each zero $\rho = \tfrac{1}{2}+\im\gamma$
+satisfies $\abs{\Gamma(\rho)z^{-\rho}} \le \sqrt{2\pi}(N/R)^{1/2}\e^{-\delta\abs{\gamma}}$.
+Writing $N(T,\chi^*) := \#\{\rho = \tfrac{1}{2}+\im\gamma : \abs{\gamma} \le T\}$ (counting both
+half-planes), integration by parts gives
+\[
+S(\chi^*,\delta) := \sum_\rho \e^{-\delta\abs{\gamma}} = \delta \int_0^\infty N(t,\chi^*)\e^{-\delta t}\,dt.
+\]
+
+\emph{Case 1: $q^* \ge 3$.} By Bennett--Martin--O'Bryant--Rechnitzer~\cite[Theorem~1.1]{BMOR2021},
+for all $T \ge T_0 := 5/7$, setting $\ell(T) := \ln\bigl(\frac{q^*(T+2)}{2\pi}\bigr)$, one has
+$N(T,\chi^*) = 0$ if $\ell(T) \le 1.567$, and otherwise
+\begin{equation}\label{eq:BMOR}
+\Bigl\lvert N(T,\chi^*) - \Bigl(\frac{T}{\pi}\ln\frac{q^* T}{2\pi\e} - \frac{\chi^*(-1)}{4}\Bigr)\Bigr\rvert
+\le 0.22737\,\ell(T) + 2\ln(1 + \ell(T)) - 0.5.
+\end{equation}
+Notice that $-\chi^*(-1)/4 - 0.5 \le -0.25$. Define $M_+(t) := \max\bigl(0, \frac{t}{\pi}\ln\frac{q^* t}{2\pi\e}\bigr)$
+and $f_{\mathrm{err}}(t) := 0.22737\,\ell(t) + 2\ln(1 + \ell(t)) - 0.25$. For every $q^* \ge 3$ and
+$t \ge T_0 = 5/7$, we have $\ell(t) \ge \ln\bigl(\frac{57}{14\pi}\bigr) > 0.259$ and hence
+$f_{\mathrm{err}}(t) > 0.27 > 0$; therefore~\eqref{eq:BMOR} implies the uniform pointwise bound
+\[
+N(t,\chi^*) \le M_+(t) + f_{\mathrm{err}}(t) \qquad (\forall\, t \ge T_0,\, q^* \ge 3),
+\]
+covering both $\ell(t) \le 1.567$ (where $N(t,\chi^*) = 0 < f_{\mathrm{err}}(t) \le M_+(t) + f_{\mathrm{err}}(t)$)
+and $\ell(t) > 1.567$. Split the integral at $T_0 = 5/7$. On $[0, T_0]$, $N(t,\chi^*) \le N(T_0,\chi^*)$
+contributes at most $(1-\e^{-\delta T_0})(M_+(T_0) + f_{\mathrm{err}}(T_0))$ (trivially including
+$\ell(T_0) \le 1.567$, where $N(T_0,\chi^*) = 0$ while $f_{\mathrm{err}}(T_0) > 0$).
+On $[T_0, \infty)$, let $d\nu_1(t) := \delta\e^{-\delta(t-T_0)}\,dt$ be the probability measure with
+mean $\mathbb{E}_{\nu_1}[t] = T_0 + 1/\delta$. Since $t \mapsto \ell(t)$ and $t \mapsto \ln(1+\ell(t))$
+are concave, Jensen's inequality gives
+\[
+\delta\int_{T_0}^\infty f_{\mathrm{err}}(t)\e^{-\delta t}\,dt
+\le \e^{-\delta T_0}\bigl(0.22737\,L_1 + 2\ln(1+L_1) - 0.25\bigr),
+\]
+where $L_1 := \ln\bigl(\frac{q^*(2 + 5/7 + 1/\delta)}{2\pi}\bigr)$. Since $\ell(T_0) \le L_1$, the
+$(1 - \e^{-\delta T_0})$ and $\e^{-\delta T_0}$ multiples of $0.22737\,L_1 + 2\ln(1+L_1) - 0.25$
+sum to at most $0.22737\,L_1 + 2\ln(1+L_1) - 0.25$, while the remaining main term from $[0, T_0]$ satisfies
+$(1 - \e^{-\delta T_0})M_+(T_0) \le \max\bigl(0, \frac{5}{7\pi}\ln\frac{5q^*}{14\pi\e}\bigr) \le 0.2274\ln q^*$
+(as $\frac{5}{7\pi} < 0.2274$, $\ln\frac{5}{14\pi\e} < 0$, and $0.2274\ln q^* > 0$).
+
+For the main integral on $[T_0, \infty)$, since $M_+(t) \ge 0$ everywhere and
+$M_+(t) - \frac{t}{\pi}\ln\frac{q^* t}{2\pi\e}$ equals $\frac{t}{\pi}\ln\frac{2\pi\e}{q^* t}$
+on $(0, 2\pi\e/q^*]$ and $0$ for $t > 2\pi\e/q^*$, extending the lower limit from $T_0$ to $0$
+and applying $\int_0^\infty x(\ln x)\e^{-x}\,dx = \Gamma'(2) = 1 - \gamma_{\mathrm{E}}$ (where $\gamma_{\mathrm{E}} = 0.577215\ldots$ is the Euler--Mascheroni constant) yields
+\[
+\delta\int_{T_0}^\infty M_+(t)\e^{-\delta t}\,dt
+\le \delta\int_0^\infty M_+(t)\e^{-\delta t}\,dt
+= \frac{1}{\pi\delta}\Bigl(\ln\frac{q^*}{2\pi\delta} - \gamma_{\mathrm{E}}\Bigr)
+  + \delta\int_0^{2\pi\e/q^*} \frac{t}{\pi}\Bigl(-\ln\frac{q^* t}{2\pi\e}\Bigr)\e^{-\delta t}\,dt.
+\]
+On the interval $0 < t \le 2\pi\e/q^*$ where $\ln(q^* t / (2\pi\e)) \le 0$, setting
+$y := q^* t / (2\pi\e) \in (0,1]$ and using the bound $\max_{y \in (0,1]}(-y\ln y) = \e^{-1}$ gives
+the universal dip bound
+\[
+\delta\int_0^{2\pi\e/q^*} \frac{t}{\pi}\Bigl(-\ln\frac{q^* t}{2\pi\e}\Bigr)\e^{-\delta t}\,dt
+\le \frac{2\e}{q^*}\cdot \e^{-1}\cdot \delta\int_0^\infty \e^{-\delta t}\,dt
+= \frac{2}{q^*} \le \frac{2}{3} \qquad (\forall\, q^* \ge 3,\, \delta > 0).
+\]
+Combining the dip $\le 2/3$ with $-0.25$ gives a constant term $\le 5/12 < 0.80$ (Arb Lemma~J1).
+By~\eqref{eq:delta-inv} and $\frac{19}{7} + \frac{2}{\pi} < 3.4$ (Arb Lemma~J3), we have
+$L_1 < W$ and $\ln\frac{q^*}{2\pi\delta} - \gamma_{\mathrm{E}} < W$ (since $\ln(2\pi) + \gamma_{\mathrm{E}} > 0$), while
+$\frac{1}{\delta} \le u + \frac{2}{\pi} \le R + \frac{2}{\pi}$. Multiplying by $\sqrt{2\pi} R^{-1/2}$
+gives
+\[
+\sqrt{\frac{2}{\pi}}\, R^{1/2} W
++ R^{-1/2}\Bigl[\Bigl(\sqrt{\frac{2}{\pi}}\frac{2}{\pi} + \sqrt{2\pi}(0.22737 + 0.2274)\Bigr)W
+  + 2\sqrt{2\pi}\ln(1+W) + 0.80\sqrt{2\pi}\Bigr].
+\]
+For $W \ge \ln(6.8) > 1.91$, setting $\alpha := 2.20 - \sqrt{2/\pi}(2/\pi) - 0.45477\sqrt{2\pi}$,
+256-bit Arb certifies $\alpha > 0$ and that the concave function
+$2\sqrt{2\pi}\ln(1+W) - \alpha W + 0.80\sqrt{2\pi}$ achieves its global maximum $< 15.0$ at
+$1 + W^* = 2\sqrt{2\pi}/\alpha$ (Arb Lemma~J4).
+
+\emph{Case 2: $q^* = 1$ ($\zeta(s)$).} Since the first zero of $\zeta(s)$ has
+$\gamma_1 = 14.1347\ldots > 14$, we have $N(t, \mathbf{1}) = 0$ on $[0, 14]$. For $T \ge 14$,
+Rosser's explicit zero-counting theorem~\cite[Theorem~19]{Rosser1941} (doubled for both half-planes)
+gives
+\[
+N(T, \mathbf{1}) \le \frac{T}{\pi}\ln\frac{T}{2\pi\e} + 0.274\ln T + 0.886\ln\ln T + 4.926
+\]
+(combining $7/4 + 3.176 = 4.926$). For the main integral on $[14, \infty)$, since $14 < 2\pi\e$,
+$\ln(2\pi\e/t) > 0$ on all of $(0, 14]$ and $\max_{t \in (0,14]} \frac{t}{\pi}\ln\frac{2\pi\e}{t} = 2$
+(attained at $t = 2\pi$), so
+\[
+\delta\int_{14}^\infty \frac{t}{\pi}\ln\frac{t}{2\pi\e}\,\e^{-\delta t}\,dt
+= \frac{1}{\pi\delta}\Bigl(\ln\frac{1}{2\pi\delta} - \gamma_{\mathrm{E}}\Bigr)
+  + \delta\int_0^{14}\frac{t}{\pi}\ln\frac{2\pi\e}{t}\,\e^{-\delta t}\,dt
+\le \frac{W}{\pi\delta} + 2\bigl(1 - \e^{-14\delta}\bigr),
+\]
+where $\ln\frac{1}{2\pi\delta} - \gamma_{\mathrm{E}} < W$ holds for all $u \ge 0$ (even when the left-hand side
+is negative, since $W \ge \ln 6.8 > 0$). By Jensen's inequality on $[14, \infty)$ for the
+conditional measure $\delta\e^{-\delta(t-14)}\,dt$ (mean $14 + 1/\delta$), the remaining integral is
+bounded by $\e^{-14\delta} X(\delta)$, where
+$X(\delta) := 0.274\ln(14 + 1/\delta) + 0.886\ln\ln(14 + 1/\delta) + 4.926 > 2$.
+Because $2(1-\e^{-14\delta}) + \e^{-14\delta} X(\delta)$ is a convex combination of $2$ and
+$X(\delta) > 2$, it is strictly less than $X(\delta)$ for every $\delta > 0$. Moreover,
+for every $u \ge 0$, using~\eqref{eq:delta-inv} and $14 + 2/\pi < 2.16 \cdot 6.8$ (Arb Lemma~J5a),
+\[
+14 + \frac{1}{\delta} \le 14 + \frac{2}{\pi} + u < 2.16\,(6.8 + 2u) \le 2.16\,\e^W.
+\]
+Since $\ln(2.16) < 0.78$ and $4.926 + 0.274 \cdot 0.78 < 5.14$ (Arb Lemmas~J5b--J5c), we obtain
+$\ln(14+1/\delta) < W + 0.78$, $\ln\ln(14+1/\delta) < \ln(W+1)$, and hence
+$X(\delta) < 0.274\,W + 0.886\ln(W+1) + 5.14$ uniformly for all $u \ge 0$. Arb Lemmas~J5d--J5e
+certify that with $\alpha_1 := 2.20 - \sqrt{2/\pi}(2/\pi) - 0.274\sqrt{2\pi} > 0$, the residual
+$0.886\sqrt{2\pi}\ln(W+1) - \alpha_1 W + 5.14\sqrt{2\pi}$ is strictly decreasing on $[1.91, \infty)$
+and $< 15.0$ at $W = 1.91$.
+
+\emph{Pole at $s=0$ and contour at $\operatorname{Re}(s) = -1/2$.}
+For $q^* = 1$ ($\chi^* = \mathbf{1}$, $L(s,\mathbf{1}) = \zeta(s)$), since $\zeta(0) = -\tfrac{1}{2} \neq 0$,
+the integrand $-\frac{\zeta'}{\zeta}(s)\Gamma(s)z^{-s}$ has a simple pole at $s=0$ with residue
+$R_{1,0}(\mathbf{1},z) = -\frac{\zeta'}{\zeta}(0) = -\ln(2\pi)$, so
+$\abs{R_{1,0}(\mathbf{1},z)} = \ln(2\pi) < 1.84 \le \ln N + 10$.
+Now suppose $q^* \ge 3$, and write $\mathfrak{a} \in \{0, 1\}$ for the parity of $\chi^*$ defined by
+$\chi^*(-1) = (-1)^{\mathfrak{a}}$.
+Subtracting the Hadamard product of $L'/L(s,\chi^*)$ at $s=1$ and $s=3/2$,
+$\abs{L'/L(3/2,\chi^*)} \le -\zeta'/\zeta(3/2) < 1.51$,
+$\tfrac{1}{2}\abs{(\Gamma'/\Gamma)((1+\mathfrak{a})/2) - (\Gamma'/\Gamma)((3/2+\mathfrak{a})/2)} \le \ln 2 < 0.70$,
+and $\sum_\rho \abs{\frac{1}{1-\rho} - \frac{1}{3/2-\rho}} \le \sum_\rho \frac{1/2}{1/2 + \gamma^2}
+\le 0.70\ln q^* + 4$ via Stieltjes integration of~\eqref{eq:BMOR} (valid for all $q^* \ge 3$) against
+$\int_0^\infty \frac{t^2}{\pi(1/2+t^2)^2}\,dt = \frac{\sqrt{2}}{4} < 0.354$.
+Hence $\abs{L'/L(1,\chi^*)} \le 0.70\ln q^* + 7$. By the functional equation, for odd $\chi^*$
+($\mathfrak{a} = 1$) the pole at $s=0$ is simple with
+$R_{1,0}(\chi^*,z) = -\frac{L'}{L}(0,\chi^*) = \frac{L'}{L}(1,\bar{\chi}^*) + \ln\frac{q^*}{\pi} - \gamma_{\mathrm{E}} - \ln 2$,
+while for even $\chi^*$ ($q^* \ge 3$, $\mathfrak{a} = 0$) the pole is double with
+$R_{1,0}(\chi^*,z) = \ln z + \frac{L'}{L}(1,\bar{\chi}^*) + \ln\frac{q^*}{2\pi}$.
+Since $\abs{\ln(q^*/(2\pi))} < \ln q^*$ for every $q^* \ge 3$ and $R \le 9N^{1/2} < N$ implies
+$\abs{\ln z} \le \ln N + \pi/2$, both parities satisfy
+$\abs{R_{1,0}(\chi^*,z)} \le \ln N + 1.70\ln q^* + 10$.
+
+On $\operatorname{Re}(s) = -1/2$, we have
+$\abs{\Gamma(-\tfrac{1}{2}+\im t)z^{1/2-\im t}} \le \sqrt{2\pi}(R/N)^{1/2}(\tfrac{1}{4}+t^2)^{-1/2}\e^{-\delta\abs{t}}$
+and by the functional equation $\abs{L'/L(-\tfrac{1}{2}+\im t,\chi^*)} \le \ln(q^*(\abs{t}+3)) + 6$.
+Splitting $\abs{t} \le 1$ (where $(\frac{1}{4}+t^2)^{-1/2} \le 2$) and $\abs{t} > 1$ (using
+$\ln(q^*(t+3)) \le \ln(4q^*) + \ln t$, the elementary splitting bounds
+$\int_1^\infty t^{-1}\e^{-\delta t}\,dt \le \ln(1+1/\delta) + 1$, and
+$\int_1^\infty (\ln t)t^{-1}\e^{-\delta t}\,dt \le \frac{1}{2}(\ln(1+1/\delta)+1)^2 + 1$),
+we obtain for $N \ge 10^{15}$, $q \le N^{1/2}$, and $R \le 9N^{1/2}$ (so $(R/N)^{1/2} \le 3 N^{-1/4}$
+and $1/\delta \le 9N^{1/2} + 1$) that
+\[
+\abs{R_{1,-1/2}(\chi^*,z)}
+\le \sqrt{\frac{2}{\pi}}\Bigl(\frac{R}{N}\Bigr)^{1/2}
+    \Bigl[(\ln(4q)+6)\bigl(\ln(1+1/\delta)+5\bigr) + \tfrac{1}{2}\bigl(\ln(1+1/\delta)+1\bigr)^2 + 1\Bigr]
+< 0.35 < 1.
+\]
+Combining with~\eqref{eq:Rimprim-Rgcd} proves~\eqref{eq:E1-closed}--\eqref{eq:Elow}.
+\end{proof}
+
+\begin{lemma}[Binet/Stirling bounds and closed-form bound for $E_2$]\label{lem:E2-bound}
+For every $w \in \C$ with $\operatorname{Re}(w) > 0$, Binet's first Stirling remainder
+$\mu_{\mathrm{B}}(w) := \ln\Gamma(w) - (w - \tfrac{1}{2})\ln w + w - \tfrac{1}{2}\ln(2\pi)$ satisfies
+$\abs{\mu_{\mathrm{B}}(w)} \le \frac{1}{6(\abs{w} + \operatorname{Re}(w))}$, and
+\begin{align}
+\abs{\Gamma(\tfrac{3}{4} + \im t)} &\le 2.81\,(1 + \abs{t})^{1/4}\,\e^{-\pi\abs{t}/2}
+  \qquad (\forall\, t \in \R), \label{eq:gamma-34}\\
+\abs{\Gamma(\tfrac{1}{4} + \im y)} &\le C_{\mathrm{st}}\sqrt{2\pi}\,(\tfrac{1}{4} + \abs{y})^{-1/4}\,\e^{-\pi\abs{y}/2},
+  \qquad C_{\mathrm{st}} := \e^{1/3}\,2^{1/8} \quad (\forall\, y \in \R). \label{eq:gamma-14}
+\end{align}
+Consequently, assuming Dirichlet GRH, for all $N \ge 10^{26}$, $1 \le q \le 25 N^{1/4}$,
+$\chi \bmod q$, and $\theta = N\beta \in \R$ with $R \le 25 N^{1/4}$, writing
+$W := \ln(\max(q,2)(3.4 + 2\pi\abs{\theta}))$,
+\begin{equation}\label{eq:E2-closed}
+\abs{E_2(\chi,\beta)} + \abs{R_{2,\gcd}(r/q+\beta)}
+\le N^{1/4}\bigl[4.0\, R^{1/2} W + 15.0\, R^{-1/4}(W + 4)\bigr] + E_{\mathrm{low}}(q,N).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $\operatorname{Re}(w) = \sigma_0 > 0$ and $\operatorname{Im}(w) = y$, the standard Binet bound
+$\abs{\mu_{\mathrm{B}}(w)} \le \frac{1}{12\abs{w}\cos^2(\arg(w)/2)}$ simplifies identically via
+$2\cos^2(\arg(w)/2) = 1 + \cos(\arg(w)) = 1 + \sigma_0/\abs{w}$ to
+$\abs{\mu_{\mathrm{B}}(w)} \le \frac{1}{6(\abs{w} + \sigma_0)} \le \frac{1}{12\sigma_0}$.
+Moreover, since $\arctan(\sigma_0/\abs{y}) \le \sigma_0/\abs{y}$, we have
+$-\sigma_0 - y\arg(w) = -\sigma_0 - \abs{y}(\pi/2 - \arctan(\sigma_0/\abs{y})) \le -\pi\abs{y}/2$.
+Setting $\sigma_0 = 3/4$ and $y = t$ gives $\abs{\mu_{\mathrm{B}}(w)} \le 1/9$, $\abs{w}^{1/4} \le (1+\abs{t})^{1/4}$, and
+$\sqrt{2\pi}\,\e^{1/9} < 2.81$ (Arb Lemma~J6a), proving~\eqref{eq:gamma-34}.
+Setting $\sigma_0 = 1/4$ gives $\abs{\mu_{\mathrm{B}}(w)} \le 1/3$ and
+$\abs{\tfrac{1}{4}+\im y}^{-1/4} \le 2^{1/8}(\tfrac{1}{4}+\abs{y})^{-1/4}$ by Cauchy--Schwarz,
+proving~\eqref{eq:gamma-14}.
+
+Now substitute~\eqref{eq:gamma-14} with $y = \gamma/2$ into~\eqref{eq:E2-mellin}:
+\[
+\frac{1}{2}\sum_\rho \abs{\Gamma(\rho/2)z^{-\rho/2}}
+\le \frac{C_{\mathrm{st}}\sqrt{2\pi}}{2}\Bigl(\frac{N}{R}\Bigr)^{1/4}
+  \int_0^\infty (-\kappa'(t))\,N(t,\chi^*)\,dt,
+\]
+where $\kappa(t) := (\frac{1}{4} + \frac{t}{2})^{-1/4}\e^{-(\delta/2)t}$ is strictly decreasing on
+$[0,\infty)$ with $\kappa(0) = \sqrt{2}$, so $-\kappa'(t) > 0$ everywhere. Define the nonnegative,
+piecewise $C^1$ main count $M_+(t) := \max\bigl(0, \frac{t}{\pi}\ln\frac{q^* t}{2\pi\e}\bigr)$,
+which vanishes on $[0, 2\pi\e/q^*]$ and has nonnegative derivative
+$M_+'(t) = \mathbf{1}_{t \ge 2\pi\e/q^*}\frac{1}{\pi}\ln\frac{q^* t}{2\pi} \ge 0$ everywhere.
+Because $\frac{t}{\pi}\ln\frac{q^* t}{2\pi\e} \le M_+(t)$ for all $t \ge 0$,~\eqref{eq:BMOR} and
+Rosser's theorem give for every $t \ge 0$:
+\[
+N(t,\chi^*) \le M_+(t) + E_+(t),
+\]
+where $E_+(t) = 0.2274\ln q^* + 0.22737\,\ell(\max(t,5/7)) + 2\ln(1 + \ell(\max(t,5/7)))$ for
+$q^* \ge 3$ and $E_+(t) = \mathbf{1}_{t \ge 14}(0.274\ln t + 0.886\ln\ln t + 4.926)$ for $q^* = 1$
+(with zero negative-log dip term needed because $\frac{t}{\pi}\ln\frac{q^* t}{2\pi\e} \le 0 = M_+(t)$
+on $(0, 2\pi\e/q^*]$).
+
+\emph{Leading integral ($\int_0^\infty (-\kappa'(t))M_+(t)\,dt$).} Integrating back by parts gives
+$\int_{2\pi\e/q^*}^\infty \kappa(t)\frac{1}{\pi}\ln\frac{q^* t}{2\pi}\,dt$. Because the integrand is
+strictly nonnegative on $[2\pi\e/q^*, \infty)$, bounding $(\frac{1}{4}+\frac{t}{2})^{-1/4} \le 2^{1/4}t^{-1/4}$
+and substituting $v = \frac{\delta}{2}t$ (setting $v_0 := \pi\e\delta/q^*$) goes in the valid
+upper-bound direction:
+\[
+\int_{2\pi\e/q^*}^\infty \kappa(t)\frac{1}{\pi}\ln\frac{q^* t}{2\pi}\,dt
+\le \frac{2}{\pi}\delta^{-3/4}\int_{v_0}^\infty v^{-1/4}\e^{-v}\Bigl(\ln\frac{q^*}{\pi\delta} + \ln v\Bigr)\,dv.
+\]
+Since $1/\delta \le u + 2/\pi < 3.4 + u$, we have $\ln\frac{q^*}{\pi\delta} \le W - \ln\pi$ for all
+$q^* \ge 1$. Moreover, on $[v_0, \infty)$ the integrand is positive, so bounding
+$\ln v \le \max(0, \ln v)$ and extending the nonnegative integrand to $(0, \infty)$ yields
+\[
+\int_{v_0}^\infty v^{-1/4}\e^{-v}\Bigl(\ln\frac{q^*}{\pi\delta} + \ln v\Bigr)\,dv
+\le \Gamma(\tfrac{3}{4})(W - \ln\pi) + \int_1^\infty v^{-1/4}\e^{-v}\ln v\,dv
+< \Gamma(\tfrac{3}{4})\,W,
+\]
+since $\int_1^\infty v^{-1/4}\e^{-v}\ln v\,dv \le \int_1^\infty (v-1)\e^{-v}\,dv = \e^{-1} < \Gamma(3/4)\ln\pi$
+(Arb Lemma~J6b). Multiplying by $\frac{C_{\mathrm{st}}\sqrt{2\pi}}{2}(N/R)^{1/4}\frac{2}{\pi}\delta^{-3/4}$
+and using $\delta^{-3/4} R^{-1/4} \le (1 + 2/\pi)^{3/4} R^{1/2}$ gives
+\[
+C_{\mathrm{st}}\sqrt{\frac{2}{\pi}}\,\Gamma(\tfrac{3}{4})\Bigl(1 + \frac{2}{\pi}\Bigr)^{3/4} N^{1/4} R^{1/2} W
+< 4.0\, N^{1/4} R^{1/2} W
+\]
+(Arb Lemma~J6c).
+
+\emph{Secondary integral ($\int_0^\infty (-\kappa'(t))E_+(t)\,dt$).} Define the probability measure
+$d\nu(t) := \frac{-\kappa'(t)}{\kappa(0)}\,dt = \frac{-\kappa'(t)}{\sqrt{2}}\,dt$ on $[0, \infty)$. Integrating by
+parts gives its exact mean bound:
+\[
+\mathbb{E}_\nu[t] = \frac{1}{\sqrt{2}}\int_0^\infty \kappa(t)\,dt
+\le \frac{1}{\sqrt{2}}\int_0^\infty \sqrt{2}\,\e^{-(\delta/2)t}\,dt = \frac{2}{\delta}.
+\]
+For $q^* \ge 3$, $\mathbb{E}_\nu[\max(t, 5/7) + 2] \le \frac{19}{7} + \frac{2}{\delta}
+\le \frac{19}{7} + \frac{4}{\pi} + 2u < 2(3.4 + u)$ (as $\frac{19}{7} + \frac{4}{\pi} < 6.8$,
+Arb Lemma~J7a), so $\ell(\mathbb{E}_\nu[\max(t,5/7)]) < \ln\frac{2q^*(3.4+u)}{2\pi} \le W - \ln\pi < W$.
+For $q^* = 1$, $\mathbb{E}_\nu[\max(t, 14)] \le 14 + \frac{2}{\delta} \le 14 + \frac{4}{\pi} + 2u
+< 2.25(6.8 + 2u) \le 2.25\,\e^W$ and $\ln(2.25) < 1$ (Arb Lemmas~J7b--J7c), so
+$\ln(\mathbb{E}_\nu[\max(t,14)]) < W + 1$. Applying Jensen's inequality under $d\nu$ and
+multiplying by $\frac{C_{\mathrm{st}}\sqrt{2\pi}}{2}\cdot \kappa(0) = C_{\mathrm{st}}\sqrt{\pi}$,
+the elementary bound $\ln(1+W) \le W$ ($W \ge 0$) reduces both
+$0.455\,W + 2\ln(1+W) \le 2.455\,W$ (for $q^* \ge 3$) and
+$0.274(W+1) + 0.886\ln(W+1) + 4.926 \le 1.160\,W + 5.20 < 2.455\,W + 6.09$ (for $q^* = 1$).
+Arb Lemmas~J7d--J7e certify $2.455\,C_{\mathrm{st}}\sqrt{\pi} < 15.0$ and
+$6.09\,C_{\mathrm{st}}\sqrt{\pi} < 60.0$, whence both cases are bounded by $15.0\,(W + 4)$.
+
+\emph{Pole at $s=0$ and contour at $\operatorname{Re}(s) = -1/2$.}
+Near $s=0$, $\frac{1}{2}\Gamma(s/2) = s^{-1} - \gamma_{\mathrm{E}}/2 + O(s)$.
+Thus for $q^* = 1$ ($\chi^* = \mathbf{1}$) the pole is simple with
+$R_{2,0}(\mathbf{1},z) = -\frac{\zeta'}{\zeta}(0) = -\ln(2\pi)$ ($\abs{R_{2,0}} < 1.84 \le \ln N + 10$);
+for odd $q^* \ge 3$ the pole is simple with $R_{2,0}(\chi^*,z) = R_{1,0}(\chi^*,z)$;
+and for even $q^* \ge 3$ the pole is double with
+$R_{2,0}(\chi^*,z) = \tfrac{1}{2}\ln z - \tfrac{\gamma_{\mathrm{E}}}{2} + \frac{L'}{L}(1,\bar{\chi}^*) + \ln\frac{q^*}{2\pi}$,
+which satisfies $\abs{R_{2,0}(\chi^*,z)} \le \tfrac{1}{2}(\ln N + \pi/2) + \tfrac{\gamma_{\mathrm{E}}}{2} + (0.70\ln q^* + 7) + \ln q^* < \ln N + 1.70\ln q^* + 10$.
+In every case $R_{2,0}$ obeys the same bound as $R_{1,0}$ in Lemma~\ref{lem:E1-bound}. On $\operatorname{Re}(s) = -1/2$ ($s = -\tfrac{1}{2} + \im t$), we have
+$\abs{z^{1/4 - \im t/2}} = (R/N)^{1/4}\e^{-t\phi/2}$ and, by~\eqref{eq:gamma-34},
+\[
+\frac{1}{2}\abs{\Gamma(-\tfrac{1}{4} + \im t/2)}
+= \frac{\abs{\Gamma(\tfrac{3}{4} + \im t/2)}}{2\abs{-\tfrac{1}{4} + \im t/2}}
+\le \frac{1.405\,(1 + \abs{t}/2)^{1/4}}{\sqrt{1/16 + t^2/4}}\,\e^{-\pi\abs{t}/4}.
+\]
+The prefactor is at most $1.405\,(3/2)^{1/4}\cdot 4 < 6.22$ for $\abs{t} \le 1$, while for
+$\abs{t} > 1$ the bounds $1 + \abs{t}/2 \le \frac{3}{2}\abs{t}$ and
+$\sqrt{1/16 + t^2/4} \ge \abs{t}/2$ give at most
+$1.405\,(3/2)^{1/4}\cdot 2\,\abs{t}^{-3/4} < 3.12\,\abs{t}^{-3/4}$ (Arb Lemma~J8a).
+On $\abs{t} > 1$, substituting $v = \frac{\delta}{2}t$ and applying Jensen's inequality to the
+probability density $v^{-3/4}\e^{-v}/\Gamma(1/4)$ (mean $\Gamma(5/4)/\Gamma(1/4) = 1/4$) gives
+\[
+\int_1^\infty t^{-3/4}\e^{-(\delta/2)t}\bigl(\ln(q^*(t+3)) + 6\bigr)\,dt
+\le \Bigl(\frac{2}{\delta}\Bigr)^{1/4}\Gamma(\tfrac{1}{4})\Bigl(\ln\Bigl(q^*\bigl(3 + \tfrac{1}{2\delta}\bigr)\Bigr) + 6\Bigr).
+\]
+For $N \ge 10^{26}$ and $q, R \le 25 N^{1/4}$, we have $2/\delta \le 2(1 + 2/\pi)R < 4R$ and hence
+$(R/N)^{1/4}(2/\delta)^{1/4} \le \sqrt{2}\,R^{1/2} N^{-1/4} \le 5\sqrt{2}\,N^{-1/8}$, yielding
+$\abs{R_{2,-1/2}(\chi^*,z)} < 0.60 < 1$ (certified at $N_0 = 10^{26}$ in 256-bit Arb, Lemma~J8b,
+and strictly decreasing for $N \ge 10^{26}$). Combining with~\eqref{eq:Rimprim-Rgcd} gives~\eqref{eq:E2-closed}.
+\end{proof}
+
+%=============================================================================
+\section{Analytic Proof of Theorems~\texorpdfstring{\ref{thm:1}, \ref{thm:2a}, and \ref{thm:2b}}{1, 2a, and 2b} for \texorpdfstring{$N \ge 10^{15}$}{N >= 1e15}}\label{sec:ax2}
+%=============================================================================
+
+Fix $a \in \{1, 2, 3\}$ and $N \ge N_0 := 10^{15}$ (with $N$ even when $a = 2$). Define the
+asymptotic major-arc parameter
+\begin{equation}\label{eq:BN-ax2}
+B(N) := 0.05\,\sqrt{\ln N_0}\,\sqrt{\frac{N}{\ln N}}.
+\end{equation}
+Notice that $B(N_0) = 0.05\sqrt{N_0}$, while $B(N)^2 < \pi N$ for all $N \ge N_0$. We define the
+hyperbolic major arcs
+\[
+\Maj := \bigcup_{1 \le q \le B(N)} \bigcup_{\substack{1 \le r \le q \\ \gcd(r,q) = 1}} \Maj(q,r), \qquad
+\Maj(q,r) := \Bigl\{\frac{r}{q} + \beta : 2\pi N\abs{\beta} \le \frac{B(N)}{q}\Bigr\},
+\]
+and the minor arcs $\Min := [0,1] \setminus \Maj$. Since $B(N)^2 < \pi N$, the major arcs $\Maj(q,r)$
+are pairwise disjoint modulo $1$. On $\Maj$, $1 \le q \le B(N) < N^{1/2}$ and
+$R \le \sqrt{1 + B(N)^2} < N^{1/2}$, so Lemma~\ref{lem:E1-bound} applies everywhere on $\Maj$ with
+$W \le W_B := \ln(4.4\,B(N))$ (valid for $q = 1$ too, since $2(3.4 + B(N)) < 4.4\,B(N)$ for all
+$B(N) \ge 3$).
+
+\subsection{Poisson Summation and Minor-Arc Bound for \texorpdfstring{$\Theta_a$}{Theta\_a}}
+
+\begin{lemma}[Exact Poisson decomposition and Weyl bound for $\Theta_a$]\label{lem:Theta-a}
+For all $a \ge 1$, $q \ge 1$, $\gcd(r,q) = 1$, and $\beta \in \R$, with $z = (1-2\pi\im N\beta)/N$ and
+$R = N\abs{z}$,
+\begin{equation}\label{eq:Theta-poisson}
+\Theta_a(r/q + \beta) = M_{\Theta,a}(r/q + \beta) + E_{\Theta,a}(r/q + \beta), \qquad
+M_{\Theta,a}(r/q + \beta) := \frac{G(q,ar)}{2q}\sqrt{\frac{\pi}{az}},
+\end{equation}
+where $G(q,ar) = \sum_{b \bmod q} e(arb^2/q)$, and we have the universal bound
+\begin{equation}\label{eq:Theta-universal}
+\abs{\Theta_a(r/q + \beta)} \le \sqrt{\frac{\pi N}{2qR}} + \sqrt{\frac{aqR}{2}} + \frac{1}{2}.
+\end{equation}
+In particular:
+\begin{enumerate}[label=(\alph*)]
+\item On the minor arcs $\Min$, for all $N \ge 10^{15}$,
+\begin{equation}\label{eq:Theta-minor}
+\sup_{\alpha \in \Min} \abs{\Theta_a(\alpha)}
+\le \sqrt{\frac{\pi N}{2 B(N)}} + \sqrt{a}\,\pi^{1/4} N^{1/4} + \frac{1}{2}.
+\end{equation}
+\item On the major arcs $\Maj$, for all $a \in \{1, 2, 3\}$ and all $N \ge 10^{15}$,
+\begin{equation}\label{eq:Theta-major-err}
+\abs{E_{\Theta,a}(r/q + \beta)} \le 0.501.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Splitting $x = qm + b$ ($b \bmod q$, $m \in \Z$) and applying Poisson summation to
+$m \mapsto \e^{-az(qm+b)^2}$ yields
+\begin{equation}\label{eq:poisson-id}
+1 + 2\Theta_a(r/q + \beta)
+= \frac{1}{q}\sqrt{\frac{\pi}{az}} \sum_{k \in \Z} G(q, ar, k)\,\e^{-\pi^2 k^2 / (aq^2 z)},
+\end{equation}
+where $G(q,ar,k) := \sum_{b \bmod q} e((arb^2 + kb)/q)$. By Weyl squaring ($b = c + h$),
+\begin{align*}
+\abs{G(q,ar,k)}^2
+&= \sum_{h \bmod q} e\Bigl(\frac{arh^2 + kh}{q}\Bigr) \sum_{c \bmod q} e\Bigl(\frac{2arhc}{q}\Bigr) \\
+&\le q \cdot \#\{h \bmod q : q \mid 2arh\} = q\gcd(2a, q) \le 2aq.
+\end{align*}
+Setting $X := \operatorname{Re}\bigl(\frac{\pi^2}{aq^2 z}\bigr) = \frac{\pi^2 N}{aq^2 R^2} > 0$,
+the triangle inequality on~\eqref{eq:poisson-id} gives
+\[
+\abs{1 + 2\Theta_a(r/q + \beta)}
+\le \frac{\sqrt{2aq}}{q}\sqrt{\frac{\pi N}{a R}}\sum_{k \in \Z}\e^{-Xk^2}
+\le \sqrt{\frac{2\pi N}{qR}}\Bigl(1 + \sqrt{\frac{\pi}{X}}\Bigr)
+= \sqrt{\frac{2\pi N}{qR}} + \sqrt{2aqR},
+\]
+since $\sum_{k \in \Z}\e^{-Xk^2} = 1 + 2\sum_{k \ge 1}\e^{-Xk^2} \le 1 + 2\int_0^\infty \e^{-Xt^2}\,dt = 1 + \sqrt{\pi/X}$.
+Using $\abs{\Theta_a} \le \frac{1}{2}\abs{1 + 2\Theta_a} + \frac{1}{2}$ yields~\eqref{eq:Theta-universal}.
+
+For~(a), apply Dirichlet's approximation theorem with $Q := \sqrt{2\pi N}$ to any $\alpha \in \Min$:
+there exist $1 \le q \le Q$ and $\gcd(r,q) = 1$ with $\abs{\beta} \le 1/(qQ)$, so
+$2\pi\abs{\theta}q \le 2\pi N/Q = Q$ and hence $qR = \sqrt{q^2 + (2\pi\abs{\theta}q)^2} \le \sqrt{2}\,Q = 2\sqrt{\pi N}$.
+On the other hand, $\alpha \notin \Maj$ implies either $q > B(N)$ or $2\pi\abs{\theta}q > B(N)$, so
+$qR > B(N)$. Substituting $B(N) < qR \le 2\sqrt{\pi N}$ into~\eqref{eq:Theta-universal} gives~\eqref{eq:Theta-minor}.
+
+For~(b), on $\Maj$ we have $q^2 R^2 = q^2 + (2\pi\abs{\theta}q)^2 \le 2B(N)^2$, so
+\[
+X \ge A(N) := \frac{\pi^2 N}{2a B(N)^2} = \frac{\pi^2}{2a (0.05)^2 \ln N_0}\,\ln N.
+\]
+For $a \in \{1, 2, 3\}$, 256-bit Arb certifies $c_A := \frac{\pi^2}{2a(0.05)^2\ln(10^{15})} > 19$
+(in fact $c_A \ge 19.05$), so $A(N) \ge 19\ln N$ for \emph{all} $N \ge 10^{15}$. Separating $k = 0$
+in~\eqref{eq:poisson-id} (and dividing by $2$ while doubling for $\pm k$) gives
+\[
+\abs{E_{\Theta,a}(r/q+\beta)}
+\le \frac{1}{2} + \sqrt{\frac{2\pi N}{qR}}\sum_{k \ge 1}\e^{-A(N)k^2}
+\le \frac{1}{2} + \sqrt{2\pi N}\cdot\frac{\e^{-19\ln N}}{1 - \e^{-19\ln N}}
+< 0.5 + 10^{-276} < 0.501
+\]
+for every $N \ge 10^{15}$ up to $\infty$.
+\end{proof}
+
+\subsection{Main Term, Elementary \texorpdfstring{$q$}{q}-Sums, and Error Decomposition}
+
+By Laplace inversion, $\int_{-\infty}^\infty z^{-5/2} e(-N\beta)\,d\beta = \frac{N^{3/2}\e^{-1}}{\Gamma(5/2)}$
+with $\Gamma(5/2) = \frac{3}{4}\sqrt{\pi}$, so the singular integral of $M_1^2 M_{\Theta,a}$ equals
+\begin{equation}\label{eq:sing-int-ax2}
+\int_{-\infty}^\infty \frac{1}{z^2}\,\frac{1}{2}\sqrt{\frac{\pi}{az}}\,e(-N\beta)\,d\beta
+= \frac{2}{3\e\sqrt{a}}\,N^{3/2}.
+\end{equation}
+The singular series is $\Ssing_a(N) = \sum_{q \ge 1} A_a(q, N) = \prod_p \sigma_p(a, N)$ with local
+factors $\sigma_p(a, N) := 1 + A_a(p, N)$ (valid since $A_a(q, N)$ is multiplicative and supported
+on squarefree $q$), where
+\[
+A_a(q, N) := \frac{\mu(q)^2}{q\varphi(q)^2}\sum_{r \bmod^* q} G(q,ar)e(-rN/q)
+\]
+(so $A_a(1,N) = 1$). At $p = 2$, $G(2,ar) = 0$ if $2 \nmid a$ (so $\sigma_2(1,N) = \sigma_2(3,N) = 1$),
+while for $a = 2$ and even $N$, $G(2,2r) = 2$ gives $\sigma_2(2,N) = 1 + \frac{2}{2}(-1)^N = 2$. At
+odd $p \mid a$ (i.e.\ $p = a = 3$), writing $c_3(N) := \sum_{h \in \{1,2\}} e(hN/3)$ for Ramanujan's sum
+($2$ if $3 \mid N$, $-1$ if $3 \nmid N$), $\sigma_3(3,N) = 1 + \frac{c_3(N)}{4} \in \{\frac{3}{4}, \frac{3}{2}\} \ge 1 - \frac{1}{(3-1)^2}$.
+At odd $p \nmid a$, writing $\bigl(\frac{\cdot}{p}\bigr)$ for the Legendre symbol and $\varepsilon_p := 1$
+if $p \equiv 1 \pmod 4$ and $\varepsilon_p := \im$ if $p \equiv 3 \pmod 4$ (so $\varepsilon_p^2 = (-1)^{(p-1)/2}$),
+quadratic Gauss sum evaluation gives
+$G(p,ar) = \bigl(\frac{ar}{p}\bigr)\varepsilon_p\sqrt{p}$, which yields
+$\sigma_p(a,N) = 1$ if $p \mid N$ and $\sigma_p(a,N) = 1 + \bigl(\frac{aN}{p}\bigr)(p-1)^{-2}$
+if $p \nmid N$. Hence for all $a \in \{1,2,3\}$ (with $N$ even if $a=2$),
+\begin{equation}\label{eq:sing-ser-ax2}
+\Ssing_a(N) \ge \sigma_2(a,N)\, C_2, \qquad
+C_2 := \prod_{p \ge 3}\Bigl(1 - \frac{1}{(p-1)^2}\Bigr) \ge 0.66015574381026,
+\end{equation}
+where $C_2$ is certified in 256-bit Arb by evaluating the exact product for $3 \le p \le 10^5$ and
+multiplying by the tail lower bound $\exp\bigl(-(P^{-1} + \frac{1}{3}P^{-3})\bigr)$ ($P = 99{,}999$),
+valid since $\ln(1-x) \ge -x - x^2$ on $(0, 1/2]$.
+
+We record the elementary $q$-sum bounds used on the major arcs:
+\begin{lemma}[Elementary $q$-sum bounds]\label{lem:qsums}
+For every real $B \ge 100$:
+\begin{enumerate}[label=(\alph*)]
+\item $\sum_{\substack{q \le B \\ q\,\mathrm{odd},\,\mu^2(q)=1}} \frac{1}{\sqrt{\varphi(q)}} \le C_{\mathrm{odd}}\sqrt{B}$
+      and $\sum_{q \le B} \frac{1}{\sqrt{\varphi(q)}} \le C_{\mathrm{all}}\sqrt{B}$, where
+      \[
+      C_{\mathrm{odd}} := \prod_{p \ge 3}\Bigl(1 + \frac{\sqrt{p/(p-1)} - 1}{p}\Bigr), \qquad
+      C_{\mathrm{all}} := (1 + \sqrt{2})\,C_{\mathrm{odd}}.
+      \]
+\item $\sum_{q \le B}\frac{1}{\varphi(q)} \le 2(\ln B + 1)$ and $\sum_{q \le B}\frac{q}{\varphi(q)} \le 2B$.
+\item $\sum_{q > B}\frac{1}{\varphi(q)^2} \le \frac{8}{\sqrt{B}}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Write $\frac{1}{\sqrt{\varphi(q)}} = \frac{1}{\sqrt{q}}\prod_{p \mid q}\sqrt{\frac{p}{p-1}}
+= \frac{1}{\sqrt{q}}\sum_{d \mid q} \mu^2(d) f(d)$ where $f(p) = \sqrt{\frac{p}{p-1}} - 1$.
+For odd $q$, summing over $q = dm$ with $m$ odd and using
+$\sum_{k=0}^K (2k+1)^{-1/2} \le 1 + \int_0^K (2t+1)^{-1/2}\,dt = \sqrt{2K+1} \le \sqrt{X}$
+yields $\sum_{q \le B,\,\mathrm{odd}} \varphi(q)^{-1/2} \le \sqrt{B}\sum_{d\,\mathrm{odd}}\mu^2(d)f(d)/d = C_{\mathrm{odd}}\sqrt{B}$.
+For all $q \le B$, using $\sum_{m \le X} m^{-1/2} \le 2\sqrt{X}$ gives $2(1 + (\sqrt{2}-1)/2)C_{\mathrm{odd}}\sqrt{B} = C_{\mathrm{all}}\sqrt{B}$.
+(In \texttt{cert\_analytic\_arb.cpp}, $C_{\mathrm{odd}}$ is bounded strictly above in 256-bit Arb
+using primes $3 \le p \le 10^4$ times $\e^{0.0001}$.)
+
+(b) Writing $q/\varphi(q) = \sum_{d \mid q}\mu^2(d)/\varphi(d)$ gives
+$\sum_{q \le B} \frac{q}{\varphi(q)} \le B\sum_{d \ge 1}\frac{\mu^2(d)}{d\varphi(d)} = \frac{\zeta(2)\zeta(3)}{\zeta(6)} B < 1.9436\,B < 2B$,
+and similarly $\sum_{q \le B}\frac{1}{\varphi(q)} \le \frac{\zeta(2)\zeta(3)}{\zeta(6)}(\ln B + 1) < 2(\ln B + 1)$.
+
+(c) Since $p^{3/4}/(p-1)$ is strictly decreasing for $p \ge 2$ and $< 1$ for $p \ge 5$, we have
+$q^{3/4}/\varphi(q) \le \prod_{p \mid q} \frac{p^{3/4}}{p-1} \le 2^{3/4}\cdot \frac{3^{3/4}}{2} < 1.917$
+for all $q \ge 1$. Hence $\varphi(q)^{-2} \le 3.675\, q^{-3/2}$, and for $B \ge 100$,
+$\sum_{q > B} \varphi(q)^{-2} \le 3.675 \cdot \frac{2}{\sqrt{B - 1}} < \frac{8}{\sqrt{B}}$.
+\end{proof}
+
+Writing $S_1^2 \Theta_a = M_1^2 M_{\Theta,a} + 2M_1 E_1 \Theta_a + E_1^2 \Theta_a + M_1^2 E_{\Theta,a}$
+on $\Maj$ and subtracting from~\eqref{eq:Ra} the contribution $U_a(N)$ of triples with
+$n_1 \notin \mathbb{P}_{\ge 3}$ or $n_2 \notin \mathbb{P}_{\ge 3}$ (prime powers and $p = 2$), we
+bound each normalized error term $E_i(N)/N^{3/2}$:
+\begin{itemize}[leftmargin=1.6em]
+\item \textbf{Minor arc:} By Lemma~\ref{lem:L2S1} and Lemma~\ref{lem:Theta-a}(a),
+  $\frac{1}{N^{3/2}}\int_\Min \abs{S_1}^2\abs{\Theta_a}\,d\alpha \le \frac{1}{N^{3/2}}(\sup_\Min\abs{\Theta_a})\norm{S_1}_2^2$.
+\item \textbf{Major 2a ($\int_\Maj 2\abs{M_1}\abs{E_1}\abs{\Theta_a}$):}
+  Here $\mu^2(q) = 1$, and $G(q,ar) = 0$ unless $q/\gcd(a,q)$ is odd, in which case
+  $\abs{G(q,ar)} = \sqrt{\gcd(a,q)\,q}$. Using Lemma~\ref{lem:pullback}, Lemma~\ref{lem:E1-bound}
+  with $W \le W_B := \ln(4.4\,B(N))$, and Lemma~\ref{lem:qsums}(a) (giving
+  $\sum_{q \le B,\mathrm{valid}} \sqrt{\gcd(a,q)/\varphi(q)} \le C_\varphi(a)\sqrt{B}$ with
+  $C_\varphi(1) = C_{\mathrm{odd}}$, $C_\varphi(2) = 2C_{\mathrm{odd}}$, $C_\varphi(3) = (1 + 2^{-1/2})C_{\mathrm{odd}}$),
+  plus the $\theta$-integrals $\int_{\abs{\theta}\le B/(2\pi q)} R^{-1}\,d\theta \le \frac{1}{\pi}\ln(2B+1)$,
+  $\int_\R R^{-2}\,d\theta = \frac{1}{2}$, and $\int_\R R^{-3/2}\,d\theta \le \frac{3}{\pi}$,
+  together with $\int_{\abs{\theta}\le B/(2\pi q)} R^{-1/2}\,d\theta \le \frac{2}{\pi}\sqrt{B/q}$,
+  $C_{\mathrm{all}}$, $\sqrt{2/\pi} + 2.20 < 3.00$, and $15 + E_{\mathrm{low}}(B,N)/\sqrt{N} < 16$
+  (both verified explicitly in Arb) for the $\abs{E_{\Theta,a}} \le 0.501$ piece, yields
+  \begin{align*}
+  \frac{1}{N^{3/2}}\int_\Maj 2\abs{M_1}\abs{E_1}\abs{\Theta_a}\,d\alpha
+  &\le \sqrt{\frac{\pi}{a}}\,\frac{C_\varphi(a)\sqrt{B}}{\sqrt{N}}
+       \biggl[\sqrt{\frac{2}{\pi}}\frac{W_B\ln(2B+1)}{\pi} + \frac{2.20\,W_B + 15}{2}
+              + \frac{3E_{\mathrm{low}}(B,N)}{\pi\sqrt{N}}\biggr] \\
+  &\quad + \frac{2.004\,C_{\mathrm{all}}\,B}{\pi N}(3.00\,W_B + 16).
+  \end{align*}
+\item \textbf{Major 2b ($\int_\Maj \abs{E_1}^2\abs{\Theta_a}$):}
+  Using Lemma~\ref{lem:pullback}, we place $E_{\mathrm{low}}(B,N)/\sqrt{N}$ strictly in the $R^{1/2}$
+  coefficient (since $R \ge 1$): $D_{1,B} := \sqrt{2/\pi}\,W_B + E_{\mathrm{low}}(B,N)/\sqrt{N}$,
+  $D_{0,B} := 2.20\,W_B + 15.0$. For arbitrary $q \ge 1$, $\abs{G(q,ar)} \le \sqrt{2aq}$ gives
+  $\abs{M_{\Theta,a}} \le \sqrt{\pi/(2q)}\,N^{1/2} R^{-1/2}$. Integrating
+  $R^{1/2} \le 1+u^{1/2}$, $R^{-1/2}$, $R^{-3/2}$ for $M_{\Theta,a}$ (Part~1) and $R \le 1+u$, $1$,
+  $R^{-1}$ for $0.501$ (Part~2) over $\abs{\theta} \le B/(2\pi q)$ and summing over $q \le B$
+  (using $\sum_{q \le B} q^{-1/2} \le 2\sqrt{B}$, $\sum_{q \le B} q^{-1} \le \ln B + 1$,
+  $\sum_{q \le B} q^{1/2} \le B^{3/2}$, $\sum_{q \le B} q \le B^2$) gives
+  \begin{align*}
+  \frac{1}{N^{3/2}}\int_\Maj \abs{E_1}^2\abs{\Theta_a}\,d\alpha
+  &\le \frac{B^{3/2}}{\sqrt{2\pi}\,N}\Bigl[D_{1,B}^2\Bigl(2 + \tfrac{2}{3}(\ln B + 1)\Bigr)
+         + 4D_{1,B} D_{0,B} + 3D_{0,B}^2\Bigr] \\
+  &\quad + \frac{0.501\,B^2}{\pi N^{3/2}}\Bigl[D_{1,B}^2\Bigl(1 + \tfrac{1}{2}(\ln B + 1)\Bigr)
+         + 2D_{1,B} D_{0,B} + D_{0,B}^2\ln(2B+1)\Bigr].
+  \end{align*}
+\item \textbf{Misc ($\mathrm{M3}, \mathrm{M4}, \mathrm{M5}, U_a$):}
+  \begin{itemize}
+  \item $\mathrm{M3}$ ($\int_\Maj \abs{M_1}^2\abs{E_{\Theta,a}}$): $\le 0.501\cdot\frac{1}{2}\cdot 2(\ln B + 1) N^{-1/2} \le 0.502(\ln B + 1)N^{-1/2}$.
+  \item $\mathrm{M4}$ (singular integral tail $\abs{\theta} > B/(2\pi q)$):
+    $\le \sum_{q \le B} \frac{\sqrt{\pi}}{2\sqrt{q}\varphi(q)}\cdot\frac{2}{3\pi}(q/B)^{3/2}
+    \le \frac{2}{3\sqrt{\pi B}}$.
+  \item $\mathrm{M5}$ (singular series tail $q > B$): Since $\abs{A_a(q,N)} \le \frac{a}{\varphi(q)^2}$
+    and the singular integral has modulus at most $\frac{1}{2}\sqrt{\frac{\pi}{a}}\int_\R R^{-5/2}\,d\theta
+    \le \frac{5}{6\sqrt{\pi a}}$, Lemma~\ref{lem:qsums}(c) gives
+    $\le \frac{5}{6\sqrt{\pi}}\cdot\frac{8a}{\sqrt{B}} < \frac{3.84\,a}{\sqrt{B}}$.
+  \item $U_a$ (non-odd-prime $n_1$ or $n_2$): Setting $\vartheta(N) := \sum_{p \le N}\ln p$, symmetry and~\cite[Theorem~13]{RS1962}
+    ($\psi(N) - \vartheta(N) < 1.4262\sqrt{N}$) yield
+    $U_a(N)/N^{3/2} \le \frac{2}{\e\sqrt{a}}(\ln 2 + 1.4262\sqrt{N})\frac{\ln N}{N} < \frac{4.01\ln N}{\e\sqrt{a N}}$.
+  \end{itemize}
+\end{itemize}
+
+\begin{lemma}[Strict monotonicity for all $N \ge 10^{15}$]\label{lem:mono-ax2}
+With $B(N)$ as in~\eqref{eq:BN-ax2}, every normalized error term $E_i(N)/N^{3/2}$ above is strictly
+decreasing in $N$ for all $N \ge 10^{15}$.
+\end{lemma}
+
+\begin{proof}
+Set $L := \ln N \ge \ln(10^{15}) = 34.538\ldots$, so $B(N) = c_0 \e^{L/2} L^{-1/2}$ with
+$c_0 = 0.05\sqrt{\ln N_0}$ satisfies $B'(N)/B(N) = \frac{1}{2N}(1 - L^{-1}) > 0$ and
+$B(N) \ge 1.58 \times 10^6$. Notice that for any positive factor $f(N) = \ln(c B(N) + d)$ ($c \ge 1$,
+$d \ge 0$), its logarithmic derivative satisfies
+\[
+0 < N\frac{f'(N)}{f(N)} = \frac{c B'(N) N}{(c B(N) + d)\,f(N)} \le \frac{1}{2\,f(N)}.
+\]
+Since $f(N) \ge \ln B(N) \ge 14.27$, we have $N\frac{f'(N)}{f(N)} \le \frac{1}{28.54} < 0.036$ for
+every factor $\ln B$, $\ln B + 1$, $\ln(B + 10)$, $W_B = \ln(4.4 B)$, and $\ln(2B + 1)$. Likewise,
+$N\frac{L'}{L} = \frac{1}{L} \le \frac{1}{34.53} < 0.029$. In $E_{\mathrm{low}}(B,N)/\sqrt{N}$,
+each of the five positive summands in~\eqref{eq:Elow} divided by $\sqrt{N}$ is a product of at most
+one factor from $\{1, \ln B, \ln(B+10)\}$ and at most one factor from $\{1, L\}$, times $N^{-1/2}$,
+so every summand has logarithmic derivative at most $0.036 + 0.029 - 0.5 = -0.435 < 0$.
+
+Checking the logarithmic derivative $N\frac{T'(N)}{T(N)}$ of every individual summand $T(N)$:
+\begin{itemize}[leftmargin=1.6em]
+\item \emph{Minor arc:} $\sqrt{N/B(N)}\cdot N^{-1/2}\cdot L \propto L^{5/4}\e^{-L/4}$ has log-derivative
+      $\frac{5}{4L} - \frac{1}{4} < -0.21 < 0$; the $N^{1/4}$ and $0.5$ pieces decay even faster.
+\item \emph{Major 2a:} $\frac{\sqrt{B}}{\sqrt{N}}\cdot W_B\ln(2B+1)$ has log-derivative
+      $\le -\frac{1}{4} - \frac{1}{4L} + 2(0.036) < -0.17 < 0$; the $E_{\Theta,a}$ term
+      $\frac{B}{N} W_B$ has log-derivative $\le -\frac{1}{2} + 0.036 < -0.46 < 0$.
+\item \emph{Major 2b:} Part~1's leading term $\frac{B^{3/2}}{N} W_B^2 (\ln B + 1)$ has
+      log-derivative $\le -\frac{1}{4} + 3(0.036) < -0.14 < 0$ (since $B^{3/2}/N \propto L^{-3/4}\e^{-L/4}$
+      has negative $L^{-3/4}$ derivative too); Part~2's leading term $\frac{B^2}{N^{3/2}} W_B^2 \ln(2B+1)$
+      has log-derivative $\le -\frac{1}{2} + 3(0.036) < -0.39 < 0$.
+\item \emph{Misc ($\mathrm{M3}, \mathrm{M4}, \mathrm{M5}, U_a$):} $\mathrm{M3}$ and $U_a$ have
+      log-derivative $\le -\frac{1}{2} + 0.036 < -0.46 < 0$; $\mathrm{M4}$ and $\mathrm{M5}$ scale
+      as $B(N)^{-1/2} \propto L^{1/4}\e^{-L/4}$ with log-derivative $\frac{1}{4L} - \frac{1}{4} < -0.24 < 0$.
+\end{itemize}
+Since every summand has strictly negative derivative for all $N \ge 10^{15}$, their sum is strictly
+decreasing for all $N \ge 10^{15}$.
+\end{proof}
+
+Evaluating the resulting explicit bounds at $N_0 = 10^{15}$ in \texttt{cert\_analytic\_arb.cpp}
+certifies $R_a(N) - U_a(N) > 0$ for all $N \ge 10^{15}$ ($N$ even for $a=2$), with outward-rounded
+values recorded in Table~\ref{tab:arb}.
+
+%=============================================================================
+\section{Sieve-Free Fourth Moment \texorpdfstring{$\|S_2\|_4^2$}{||S2||\_4\^{}2} via \texorpdfstring{$\Z[\im]$}{Z[i]} and Mellin Shift}\label{sec:S2-L4}
+%=============================================================================
+
+A central obstacle in explicit proofs for~\eqref{eq:two-p-two-sq} is obtaining a sharp, explicit
+bound on the fourth moment $\norm{S_2}_4^2 := \bigl(\int_0^1 \abs{S_2(\alpha)}^4\,d\alpha\bigr)^{1/2}$.
+We bypass sieve theory completely by combining congruence modulo~$12$, unique factorization in $\Z[\im]$,
+AM-GM, and an exact Mellin shift to $\operatorname{Re}(s) = 3/4$.
+
+Decompose $S_2(\alpha) = S_2^{(p \ge 5)}(\alpha) + S_2^{\mathrm{rest}}(\alpha)$, where
+$S_2^{(p \ge 5)}$ restricts to primes $p \ge 5$ and $S_2^{\mathrm{rest}}$ collects $n \in \{2, 3\}$
+and prime powers $p^k$ ($k \ge 2$). By Rosser--Schoenfeld~\cite[Theorem~13]{RS1962} and Abel
+summation,
+\begin{equation}\label{eq:S2-rest}
+\norm{S_2^{\mathrm{rest}}}_4 \le \norm{S_2^{\mathrm{rest}}}_\infty
+\le \ln 2 + \ln 3 + \frac{1.4262}{N}\int_0^\infty t^{1/4}\e^{-t/N}\,dt
+= \ln 6 + 1.4262\,\Gamma(\tfrac{5}{4})\,N^{1/4} \le 1.30\,N^{1/4} + 2.
+\end{equation}
+For $S_2^{(p \ge 5)}$, write $S_2^{(p \ge 5)}(\alpha)^2 = \sum_{m \ge 1}(a_{\mathrm{diag}}(m) + a_{\mathrm{off}}(m))e(m\alpha)$, where
+\[
+a_{\mathrm{diag}}(m) := \mathbf{1}_{m = 2p^2,\,p \ge 5}(\ln p)^2\e^{-2p^2/N}, \qquad
+a_{\mathrm{off}}(m) := \sum_{\substack{p_1 \neq p_2 \ge 5 \\ p_1^2 + p_2^2 = m}}(\ln p_1)(\ln p_2)\e^{-m/N}
+\]
+collect the diagonal ($p_1 = p_2$) and off-diagonal ($p_1 \neq p_2$) terms, respectively. Parseval's identity and Minkowski's inequality give
+\[
+\norm{S_2^{(p \ge 5)}}_4^2 \le \norm{a_{\mathrm{diag}}}_2 + \norm{a_{\mathrm{off}}}_2,
+\]
+where $\norm{a_{\mathrm{diag}}}_2 = \bigl(\sum_{p \ge 5}(\ln p)^4 \e^{-4p^2/N}\bigr)^{1/2}
+\le N^{1/4}(\ln N)^2$ (splitting at $p = \sqrt{N\ln N}$ and using
+$\sum_{n \ge 1}\e^{-2n^2/N} \le \sqrt{\pi N/8}$).
+
+\begin{proposition}[Gaussian-integer off-diagonal reduction]\label{prop:gauss-off}
+Let $\mathcal{S}_1$ denote the set of positive integers all of whose prime divisors are $\equiv 1 \pmod 4$.
+Then
+\begin{equation}\label{eq:aoff-bound}
+\norm{a_{\mathrm{off}}}_2^2
+\le \frac{1}{16}\sum_{\substack{m' \in \mathcal{S}_1 \\ m' \equiv 1 \pmod{12}}}
+  4^{\omega(m')}(\ln m')^4\,\e^{-4m'/N}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Let $p_1 \neq p_2 \ge 5$ be primes with $p_1^2 + p_2^2 = m$. Since $p^2 \equiv 1 \pmod{24}$ for
+every prime $p \ge 5$ (formally verified in \texttt{GrhAdditivePrimes.lean}), $m = 2m'$ is even with
+$m' \equiv 1 \pmod{12}$. If a prime $q \equiv 3 \pmod 4$ divided $m'$, then $q \mid (p_1^2 + p_2^2)$
+would force $q \mid p_1$ and $q \mid p_2$, contradicting $p_1 \neq p_2$; hence $m' \in \mathcal{S}_1$.
+Because $\gcd(p_1, p_2) = 1$, each such ordered pair $(p_1, p_2)$ corresponds to a primitive
+representation of $2m'$ as a sum of two positive squares. In $\Z[\im]$, $2 = -\im(1+\im)^2$ and each
+prime power $q^e \parallel m'$ ($q \equiv 1 \pmod 4$) splits as $\pi_q^e \bar{\pi}_q^e$; primitivity
+allows only $\pi_q^e$ or $\bar{\pi}_q^e$ (never both) to divide $p_1 + \im p_2$, leaving at most
+$2^{\omega(m')}$ associates in the first quadrant $\{p_1, p_2 > 0\}$. Finally, AM-GM gives
+$p_1 p_2 \le (p_1^2 + p_2^2)/2 = m'$ and hence
+$(\ln p_1)(\ln p_2) \le \frac{1}{4}(\ln(p_1 p_2))^2 \le \frac{1}{4}(\ln m')^2$.
+Summing over ordered pairs and squaring yields
+$a_{\mathrm{off}}(2m')^2 \le \frac{1}{16} 4^{\omega(m')}(\ln m')^4 \e^{-4m'/N}$.
+\end{proof}
+
+Splitting~\eqref{eq:aoff-bound} at $m' = N\ln N$: writing $d_0(m') := \sum_{k \mid m'} 1$ for the
+divisor-counting function, for $m' > N\ln N$ the elementary bounds
+$4^{\omega(m')} \le d_0(m')^2 \le 4m'$ (pairing $k \le \sqrt{m'}$ with $m'/k$) and
+$(\ln m')^4 \le 256\,m'$ yield
+\begin{align*}
+\sum_{m' > N\ln N} 4^{\omega(m')}(\ln m')^4\e^{-4m'/N}
+&\le 1024\,N^{-2}\sum_{m' \ge 1}(m')^2 \e^{-2m'/N} \\
+&= 1024\,N^{-2}\frac{\e^{-2/N}(1+\e^{-2/N})}{(1-\e^{-2/N})^3} \le 270\,N.
+\end{align*}
+For $m' \le N\ln N$, $(\ln m')^4 \le (\ln N + \ln\ln N)^4$, reducing~\eqref{eq:aoff-bound} to
+bounding
+\[
+M_4(N) := \sum_{\substack{m' \in \mathcal{S}_1 \\ m' \equiv 1 \pmod{12}}} 4^{\omega(m')}\,\e^{-4m'/N}.
+\]
+Since every $m' \in \mathcal{S}_1$ satisfies $m' \equiv 1 \pmod 4$ and $3 \nmid m'$, the indicator of
+$m' \equiv 1 \pmod{12}$ on $\mathcal{S}_1$ is $\frac{1}{2}(1 + \chi_3(m'))$, where $\chi_3$ is the
+non-principal character mod $3$. Let $\chi_{-4}$ denote the primitive character mod $4$
+($\chi_{-4}(n) = (-1)^{(n-1)/2}$ for odd $n$), and let $\chi_{12} := \chi_3\chi_{-4}$ denote the primitive even
+quadratic character mod $12$ ($\chi_{12}(1) = \chi_{12}(11) = +1$, $\chi_{12}(5) = \chi_{12}(7) = -1$).
+By Mellin inversion,
+\begin{equation}\label{eq:M4-mellin}
+M_4(N) = \frac{1}{2}\cdot\frac{1}{2\pi\im}\int_{(2)} (F_0(s) + F_3(s))\,\Gamma(s)\,(N/4)^s\,ds,
+\end{equation}
+where for $\operatorname{Re}(s) > 1$,
+\[
+F_0(s) = \prod_{p \equiv 1 \pmod 4}\frac{1 + 3p^{-s}}{1 - p^{-s}}
+  = H_0(s)\frac{\zeta(s)^2 L(s,\chi_{-4})^2}{\zeta(2s)}, \qquad
+F_3(s) = H_3(s)\frac{L(s,\chi_3)^2 L(s,\chi_{12})^2}{\zeta(2s)}.
+\]
+Matching local Euler factors prime-by-prime gives:
+\begin{itemize}[leftmargin=1.6em]
+\item At $p = 2$: $H_{0,2}(s) = \frac{1 - 2^{-s}}{1 + 2^{-s}}$ and $H_{3,2}(s) = \frac{1 + 2^{-s}}{1 - 2^{-s}}$,
+      both bounded in modulus on $\operatorname{Re}(s) = 3/4$ by $\frac{1 + 2^{-3/4}}{1 - 2^{-3/4}}$.
+\item At $p = 3$: $H_{0,3}(s) = 1 - 3^{-2s}$ and $H_{3,3}(s) = (1 - 3^{-2s})^{-1}$,
+      both bounded on $\operatorname{Re}(s) = 3/4$ by $(1 - 3^{-3/2})^{-1}$.
+\item At $p > 3$, $p \equiv 3 \pmod 4$: $H_{0,p}(s) = H_{3,p}(s) = 1 - p^{-2s}$,
+      bounded by $1 + p^{-3/2}$.
+\item At $p \equiv 1 \pmod 4$: $H_{0,p}(s) = 1 + p^{-2s}\frac{-5 + 3p^{-s}}{1 + p^{-s}}$ and
+      $H_{3,p}(s) = 1 + p^{-2s}\frac{-5 + 3\chi_3(p)p^{-s}}{1 + \chi_3(p)p^{-s}}$,
+      both bounded on $\operatorname{Re}(s) = 3/4$ by $1 + p^{-3/2}\frac{5 + 3p^{-3/4}}{1 - p^{-3/4}}$.
+\end{itemize}
+In particular, $\sup_{\operatorname{Re}(s)=3/4}\max(\abs{H_0(s)},\abs{H_3(s)}) \le H_{3/4}$, where
+\[
+H_{3/4} := \frac{1 + 2^{-3/4}}{1 - 2^{-3/4}}\,(1 - 3^{-3/2})^{-1}
+  \prod_{\substack{p > 3 \\ p \equiv 3 \bmod 4}}(1 + p^{-3/2})
+  \prod_{p \equiv 1 \bmod 4}\Bigl(1 + p^{-3/2}\frac{5 + 3p^{-3/4}}{1 - p^{-3/4}}\Bigr).
+\]
+Shifting the contour in~\eqref{eq:M4-mellin} to $\operatorname{Re}(s) = 3/4$ picks up only the double
+pole of $\frac{1}{2} F_0(s)\Gamma(s)(N/4)^s$ at $s = 1$:
+\begin{equation}\label{eq:M4-res}
+\operatorname{Res}_{s=1}\Bigl(\frac{1}{2}F_0(s)\Gamma(s)(N/4)^s\Bigr)
+= \frac{A_0}{8}\, N\bigl(\ln(N/4) + c_{\mathrm{const}}\bigr),
+\end{equation}
+where $A_0 = H_0(1)\frac{L(1,\chi_{-4})^2}{\zeta(2)} = \frac{3}{8}H_0(1)$ (so $\frac{A_0}{8} = \frac{3}{64}H_0(1)$)
+and, since $\zeta(1+\varepsilon)^2\Gamma(1+\varepsilon) = \varepsilon^{-2} + \gamma_{\mathrm{E}}\varepsilon^{-1} + O(1)$,
+\[
+c_{\mathrm{const}} = \gamma_{\mathrm{E}} + 2\frac{L'(1,\chi_{-4})}{L(1,\chi_{-4})}
+  - 2\frac{\zeta'(2)}{\zeta(2)} + \frac{H_0'(1)}{H_0(1)}.
+\]
+
+\begin{lemma}[$\operatorname{Re}(s) = 3/4$ contour bound]\label{lem:mellin-34}
+For all $t \in \R$ and every $\chi \in \{\chi_3, \chi_{-4}, \chi_{12}\}$,
+\begin{equation}\label{eq:zeta-L-34}
+\abs{\zeta(\tfrac{3}{4} + \im t)} \le 8(1 + \abs{t})^{1/4}, \qquad
+\abs{L(\tfrac{3}{4} + \im t, \chi)} \le 6(1 + \abs{t})^{1/4}.
+\end{equation}
+Consequently, the $\operatorname{Re}(s) = 3/4$ contour integral in~\eqref{eq:M4-mellin} is bounded
+in modulus by $C_{\mathrm{contour}}\,N^{3/4}$, where
+\[
+C_{\mathrm{contour}} := 4^{-3/4}\frac{1}{4\pi}\, H_{3/4}\cdot 2.613 \cdot (8^2\cdot 6^2 + 6^4) \cdot 2.81 \cdot 4.0.
+\]
+\end{lemma}
+
+\begin{proof}
+Write $s = \frac{3}{4} + \im t$, and denote the fractional part of $\xi \in \R$ by $\{\xi\} := \xi - \lfloor \xi \rfloor$.
+For any integer $M \ge 1$, 1-step Euler--Maclaurin summation gives
+\[
+\zeta(s) = \sum_{n=1}^M n^{-s} + \frac{M^{1-s}}{s-1} - s\int_M^\infty \{\xi\}\,\xi^{-s-1}\,d\xi.
+\]
+Since $\sum_{n=1}^M n^{-3/4} \le 1 + \int_1^M \xi^{-3/4}\,d\xi = 4M^{1/4} - 3$ and
+$\abs{s}\int_M^\infty \xi^{-7/4}\,d\xi = \frac{4}{3}\abs{s} M^{-3/4}$, choosing $M = 1$ when
+$\abs{t} < 1$ (so $\abs{s-1} \ge \frac{1}{4}$ and $\abs{s} \le \frac{5}{4}$) gives
+$\abs{\zeta(s)} \le 1 + 4 + \frac{5}{3} < 8$; choosing $M = \lceil \abs{t} \rceil \le 1 + \abs{t}$
+when $\abs{t} \ge 1$ (so $\abs{s-1} \ge \abs{t} \ge 1$ and $\abs{s} \le \frac{5}{4}\abs{t}$) gives
+$\abs{\zeta(s)} \le (4M^{1/4} - 3) + M^{1/4} + \frac{5}{3}\abs{t}^{1/4} < 8(1+\abs{t})^{1/4}$.
+
+For $\chi \in \{\chi_3, \chi_{-4}, \chi_{12}\}$, direct inspection of one period shows that
+$A_\chi(\xi) := \sum_{n \le \xi} \chi(n) \in \{-1, 0, 1\}$ for all $\xi \ge 1$. Abel summation for any
+integer $M \ge 1$ yields
+\[
+L(s,\chi) = \sum_{n=1}^M \chi(n)n^{-s} - A_\chi(M)M^{-s} + s\int_M^\infty A_\chi(\xi)\xi^{-s-1}\,d\xi,
+\]
+so $\abs{L(s,\chi)} \le (4M^{1/4} - 3) + 1 + \frac{4}{3}\abs{s}M^{-3/4} = 4M^{1/4} - 2 + \frac{4}{3}\abs{s}M^{-3/4}$.
+Taking $M = 1$ for $\abs{t} < 1$ gives $\abs{L(s,\chi)} \le 2 + \frac{5}{3} < 6$, and taking
+$M = \lceil \abs{t} \rceil$ for $\abs{t} \ge 1$ gives
+$\abs{L(s,\chi)} \le 4(1+\abs{t})^{1/4} - 2 + \frac{5}{3}\abs{t}^{1/4} < 6(1+\abs{t})^{1/4}$.
+
+Finally, $\abs{\zeta(\tfrac{3}{2}+2\im t)^{-1}} \le \zeta(3/2) < 2.613$ (certified in Arb),
+\eqref{eq:gamma-34} bounds $\abs{\Gamma(\tfrac{3}{4}+\im t)}$, and using
+$(1+t)^{5/4} \le 1 + 2t + t^2$ for $t \ge 0$ gives
+\[
+\int_{-\infty}^\infty (1+\abs{t})^{5/4}\e^{-\pi\abs{t}/2}\,dt
+\le 2\int_0^\infty (1 + 2t + t^2)\e^{-\pi t/2}\,dt
+= 2\Bigl(\frac{2}{\pi} + \frac{8}{\pi^2} + \frac{16}{\pi^3}\Bigr) < 4.0,
+\]
+also certified in 256-bit Arb. Combining these bounds yields the stated $C_{\mathrm{contour}}$.
+\end{proof}
+
+Evaluating $H_0(1)$, $H_0'(1)/H_0(1)$, and $H_{3/4}$ (over primes $p \le 50{,}000$ with certified
+tails), together with $L'(1,\chi_{-4})/L(1,\chi_{-4})$ and $\zeta'(2)/\zeta(2)$ via FLINT
+\texttt{acb\_\allowbreak dirichlet\_\allowbreak l\_jet} in 256-bit Arb, yields the outward-rounded
+upper bounds:
+\begin{gather*}
+H_0(1) \le 0.2284418915, \quad \frac{A_0}{8} \le 0.01070821367, \quad c_{\mathrm{const}} \le 4.450697890, \\
+H_{3/4} \le 15.64580481, \quad C_{\mathrm{contour}} \le 46542.66766,
+\end{gather*}
+and hence $\norm{S_2}_4^2 \le 9.261017256 \times 10^{15}$ at $N_0 = 10^{26}$.
+
+%=============================================================================
+\section{Analytic Proof of Theorem~\texorpdfstring{\ref{thm:3}}{3} for Even \texorpdfstring{$N \ge 10^{26}$}{N >= 1e26}}\label{sec:thm3}
+%=============================================================================
+
+Throughout this section, let $N \ge N_0 := 10^{26}$ be even (redefining $N_0, B, \Maj, \Min, W_B$ for Theorem~\ref{thm:3}).
+Set the major-arc cutoff $B := 20 N^{1/4}$ (so the arcs $\Maj := \bigcup_{1 \le q \le B}\bigcup_{\gcd(r,q)=1}\{\frac{r}{q}+\beta : 2\pi N\abs{\beta} \le \frac{B}{q}\}$ are pairwise disjoint since
+$B^2 = 400\sqrt{N} < \pi N$, with $\Min := [0,1] \setminus \Maj$) and the minor-arc Dirichlet parameter $Q := 0.91\sqrt{N}$. Notice that
+on $\Maj$ we have $q \le 20 N^{1/4} < 25 N^{1/4}$ and $R \le \sqrt{1 + 400 N^{1/2}} < 21 N^{1/4} < 25 N^{1/4}$,
+while on $\Min$ we have $q \le 0.91 N^{1/2} < N^{1/2}$ and $R \le \sqrt{1 + (2\pi/0.91)^2 N} < 7 N^{1/2} < 9 N^{1/2}$,
+so Lemmas~\ref{lem:E1-bound} and~\ref{lem:E2-bound} apply throughout their stated domains.
+
+\subsection{Main Term and Singular Series}
+By Laplace inversion, the singular integral equals
+\[
+\int_{-\infty}^\infty z^{-2}\Bigl(\frac{\sqrt{\pi}}{2\sqrt{z}}\Bigr)^2 e(-N\beta)\,d\beta
+= \frac{\pi}{4\Gamma(3)\e}\,N^2 = \frac{\pi}{8\e}\,N^2.
+\]
+The singular series for~\eqref{eq:two-p-two-sq} is $\Ssing_{\mathrm{HL}}(N) := \sum_{q \ge 1} A_{\mathrm{HL}}(q,N) = \prod_p \sigma_{\mathrm{HL},p}(N)$, where
+\[
+A_{\mathrm{HL}}(q,N) := \frac{\mu(q)^2}{\varphi(q)^4}\sum_{r \bmod^* q} G^*(q,r)^2 e(-rN/q),
+\]
+so $\sigma_{\mathrm{HL},2}(N) = 2$ for even $N$ and for odd primes $p$,
+\begin{align*}
+\sigma_{\mathrm{HL},p}(N) &= 1 + \frac{1}{(p-1)^4}\sum_{r=1}^{p-1} G^*(p,r)^2 e(-rN/p) \\
+&= \frac{p}{(p-1)^4}\,\#\bigl\{(x_1,x_2,y_1,y_2) \in (\Z/p\Z)^{\times 4} : x_1+x_2+y_1^2+y_2^2 \equiv N \bmod p\bigr\}.
+\end{align*}
+Since $G^*(p,r) = \bigl(\frac{r}{p}\bigr)\varepsilon_p\sqrt{p} - 1$ (with $\varepsilon_p \in \{1,\im\}$ as in Section~\ref{sec:ax2}), summing $G^*(p,r)^2 e(-rN/p)$
+over $r = 1,\dots,p-1$ gives $\ge -(p-1)^2$ if $p \mid N$ and $\ge -(3p+1)$ if $p \nmid N$; for all
+$p \ge 5$, $\max((p-1)^2, 3p+1) = (p-1)^2$, so $\sigma_{\mathrm{HL},p}(N) \ge 1 - (p-1)^{-2}$. Computing the exact
+minimum of $\sigma_{\mathrm{HL},p}(N)$ over $N \bmod p$ for $3 \le p \le 300$, multiplying by $1 - (p-1)^{-2}$ for
+$300 < p \le 10^5$ and the certified tail $\exp(-(P^{-1} + \frac{1}{3}P^{-3}))$ in 256-bit Arb, and setting
+$M_{\mathrm{HL}}(N) := \frac{\pi}{8\e}\Ssing_{\mathrm{HL}}(N)N^2$ for the asymptotic main term of $R_{\mathrm{HL}}(N)$, yields
+\[
+\inf_{N \text{ even}} \Ssing_{\mathrm{HL}}(N) \ge 1.3365597576762, \qquad
+\frac{M_{\mathrm{HL}}(N)}{N^2} \ge \frac{\pi}{8\e}\inf_{N \text{ even}}\Ssing_{\mathrm{HL}}(N) \ge 0.1930873332.
+\]
+
+\subsection{Minor Arc via Endpoint Convexity}
+For any $\alpha \in \Min$, Dirichlet's theorem with $Q = 0.91\sqrt{N}$ provides $1 \le q \le Q$ and
+$\gcd(r,q) = 1$ with $u = 2\pi N\abs{\beta} \le \frac{2\pi N}{qQ}$, and $qR > B$ since $\alpha \notin \Maj$.
+By Rosser--Schoenfeld~\cite[Theorem~15]{RS1962}, the function
+$f_{\mathrm{RS}}(x) := \e^{\gamma_{\mathrm{E}}}\ln\ln x + \frac{2.50637}{\ln\ln x}$ bounds $q/\varphi(q)$ for all
+$q \ge 3$ and is strictly increasing for $\ln\ln x \ge \sqrt{2.50637/\e^{\gamma_{\mathrm{E}}}}$, i.e., for all
+$x \ge 27$. Since $\max_{1 \le q \le 26} q/\varphi(q) = 3$ (attained at $q \in \{6,12,18,24\}$) and
+$3 < \Phi_{\mathrm{ub}}(Q) := f_{\mathrm{RS}}(Q)$ (verified explicitly in Arb), we have
+\[
+\frac{q}{\varphi(q)} \le \Phi_{\mathrm{ub}}(Q) \qquad (\forall\, 1 \le q \le Q),
+\]
+so $\abs{M_1(r/q+\beta)} = \frac{\abs{\mu(q)}}{\varphi(q)}\frac{N}{R} \le \frac{\Phi_{\mathrm{ub}}(Q)\,N}{B}$.
+
+For $\abs{E_1(r/q+\beta)}$, maximizing $\max(q,2)(3.4 + u)$ over $1 \le q \le Q$ and
+$0 \le u \le 2\pi N/(qQ)$ gives $3.4 Q + 2\pi N/Q$ for $q \ge 2$ and $2(3.4 + 2\pi N/Q) = 6.8 + 4\pi N/Q$
+at $q = 1$. Setting
+\begin{equation}\label{eq:WQ-def}
+W_Q := \ln\Bigl(\max\Bigl(3.4 Q + \frac{2\pi N}{Q},\; 6.8 + \frac{4\pi N}{Q}\Bigr)\Bigr)
+= \ln\Bigl(6.8 + \frac{4\pi N}{Q}\Bigr),
+\end{equation}
+Lemma~\ref{lem:pullback} and Lemma~\ref{lem:E1-bound} give
+\[
+\abs{E_1(r/q+\beta)} \le \sqrt{q}\,N^{1/2}\bigl(A_{1,Q} v + A_{0,Q} v^{-1}\bigr) + \sqrt{q}\,E_{\mathrm{low}}(Q,N),
+\]
+where $A_{1,Q} = \sqrt{2/\pi}\,W_Q$, $A_{0,Q} = 2.20\,W_Q + 15.0$, and $v := R^{1/2} = (1+u^2)^{1/4} \in [1, v_{\max}(q)]$
+with $v_{\max}(q) := (1 + (2\pi N/(qQ))^2)^{1/4}$.
+
+\begin{lemma}[Convex-endpoint minimax]\label{lem:convex-minimax}
+For every $1 \le q \le Q$ and $1 \le v \le v_{\max}(q)$,
+\[
+\sqrt{q}\,(A_{1,Q} v + A_{0,Q} v^{-1})
+\le \max\Bigl\{\sqrt{Q}(A_{1,Q} + A_{0,Q}),\;
+  A_{1,Q} D_Q^{1/4} + A_{0,Q}(Q^4/D_Q)^{1/4}\Bigr\},
+\]
+where $D_Q := Q^2 + (2\pi N/Q)^2$.
+\end{lemma}
+
+\begin{proof}
+For fixed $q$, $h(v) = A_{1,Q}v + A_{0,Q}v^{-1}$ satisfies $h''(v) = 2A_{0,Q}v^{-3} > 0$, so its
+maximum on $[1, v_{\max}(q)]$ is attained at $v = 1$ or $v = v_{\max}(q)$. At $v = 1$,
+$\sqrt{q}(A_{1,Q}+A_{0,Q})$ is increasing in $q$. At $v = v_{\max}(q)$,
+$\sqrt{q}\,v_{\max}(q) = (q^2 + (2\pi N/Q)^2)^{1/4}$ and
+$\sqrt{q}/v_{\max}(q) = \bigl(\frac{q^4}{q^2 + (2\pi N/Q)^2}\bigr)^{1/4}$ are both strictly
+increasing in $q$ on $[1, Q]$.
+\end{proof}
+
+By Cauchy--Schwarz on $\Min$,
+\[
+\frac{1}{N^2}\int_\Min \abs{S_1}^2\abs{S_2}^2\,d\alpha
+\le \frac{1}{N^2}\bigl(\sup_\Min\abs{S_1}\bigr)\norm{S_1}_2\norm{S_2}_4^2.
+\]
+
+\subsection{Major Arcs, Tails, and Monotonicity}
+On $\Maj$, write $S_1^2 S_2^2 - M_1^2 M_2^2 = (S_1^2 - M_1^2)S_2^2 + M_1^2(2M_2 E_2 + E_2^2)$:
+\begin{itemize}[leftmargin=1.6em]
+\item \textbf{Major ($S_1$):} By Cauchy--Schwarz,
+  $\int_\Maj \abs{S_1^2 - M_1^2}\abs{S_2}^2 \le (\sup_\Maj \abs{E_1})(\norm{S_1}_2 + \norm{M_1}_{L^2(\Maj)})\norm{S_2}_4^2$,
+  where $qR \le \sqrt{2}\,B$, $W \le W_B := \ln(4.4B)$, and
+  $\norm{M_1}_{L^2(\Maj)}^2 \le \sum_{q \le B}\frac{1}{\varphi(q)}\cdot\frac{N}{2} \le N(\ln B + 1)$
+  by Lemma~\ref{lem:qsums}(b).
+\item \textbf{Major ($E_2$):} For squarefree $q$, $\abs{G^*(2,1)} = 1$ and
+  $\abs{G^*(p,r)}/(p-1) \le (\sqrt{p}+1)/(p-1) = (\sqrt{p}-1)^{-1}$ for odd $p$. Applying
+  Lemma~\ref{lem:pullback} ($L^1$ bound) and Lemma~\ref{lem:E2-bound} gives a convergent
+  multiplicative sum $Q_{\mathrm{sum}} = (1+\sqrt{2})\prod_{p \ge 3}\bigl(1 + \frac{\sqrt{p}}{(p-1)^{3/2}(\sqrt{p}-1)}\bigr)$
+  (certified in Arb over $p \le 1000$ times $\e^{0.13}$), integrated against $R^{-2}\,d\theta$
+  ($\int_\R R^{-2}\,d\theta = \frac{1}{2}$):
+  \[
+  \frac{1}{N^2}\int_\Maj 2\abs{M_1}^2\abs{M_2}\abs{E_2}\,d\alpha
+  \le \frac{\sqrt{\pi}\,Q_{\mathrm{sum}}}{2\,N^{1/4}}
+      \Bigl[4W_B + 15(W_B + 4) + \frac{E_{\mathrm{low}}(Q,N)}{N^{1/4}}\Bigr].
+  \]
+\item \textbf{Major ($E_2^2$):} By Lemma~\ref{lem:pullback} ($L^2$ pullback), define
+  $B_1 := 4.0 W_B + E_{\mathrm{low}}(Q,N)/N^{1/4}$ (placing $E_{\mathrm{low}}(Q,N)/N^{1/4}$
+  strictly on $R^{1/2}$) and $B_0 := 15.0(W_B + 4)$. Integrating $R^{-2}(B_1 R^{1/2} + B_0 R^{-1/4})^2$
+  using $\int_{\abs{\theta} \le B/(2\pi q)} R^{-1}\,d\theta \le \frac{1}{\pi}\ln(2B+1)$,
+  $\int_\R R^{-7/4}\,d\theta \le \frac{3}{\pi}$, and $\int_\R R^{-5/2}\,d\theta \le \frac{1}{2}$,
+  multiplied by $\sum_{q \le B} \frac{q}{\varphi(q)^2} \le \Phi_{\mathrm{ub}}(Q)^2(\ln B + 1)$, gives
+  \[
+  \frac{1}{N^2}\int_\Maj \abs{M_1}^2\abs{E_2}^2\,d\alpha
+  \le \frac{\Phi_{\mathrm{ub}}(Q)^2(\ln B + 1)}{\sqrt{N}}
+      \Bigl[\frac{B_1^2\ln(2B+1)}{\pi} + \frac{6 B_1 B_0}{\pi} + \frac{B_0^2}{2}\Bigr].
+  \]
+\item \textbf{Tails and $U_{\mathrm{HL}}$:} For squarefree $q$, the $q$-th singular series term
+  satisfies
+  \[
+  \abs{A_{\mathrm{HL}}(q,N)} \le \frac{1}{\varphi(q)}\prod_{\substack{p \mid q \\ p \ge 3}}(\sqrt{p}-1)^{-2} \le \frac{29}{q^{3/2}}
+  \]
+  (the maximum excess occurs at $q = 2\cdot 3\cdot 5\cdot 7 = 210$, giving $28.5886 < 28.59 < 29$),
+  yielding singular series tail $\le 15/\sqrt{B}$ and singular integral tail $\le 3.75/\sqrt{B}$
+  (total $18.75/\sqrt{B}$). Denoting by $U_{\mathrm{HL}}(N)$ the contribution to~\eqref{eq:RHL} of
+  quadruples with $n_1 \notin \mathbb{P}_{\ge 3}$, $n_2 \notin \mathbb{P}_{\ge 3}$,
+  $n_3 \notin \mathbb{P}_{\ge 5}$, or $n_4 \notin \mathbb{P}_{\ge 5}$ (prime powers and small primes),
+  Rosser--Schoenfeld Theorems~12 and~13 give
+  $U_{\mathrm{HL}}(N)/N^2 \le 1.135(\ln N)N^{-1/4} < 1.65(\ln N)N^{-1/4}$.
+\end{itemize}
+
+\begin{lemma}[Strict monotonicity for all even $N \ge 10^{26}$]\label{lem:mono-thm3}
+Every normalized error term for Theorem~\ref{thm:3} above is strictly decreasing in $N$ for all
+$N \ge 10^{26}$.
+\end{lemma}
+
+\begin{proof}
+Set $L := \ln N \ge \ln(10^{26}) = 59.867\ldots$, $B = 20 N^{1/4}$, and $Q = 0.91 N^{1/2}$.
+For each positive logarithmic factor, we bound $N\frac{f'(N)}{f(N)}$ directly:
+\begin{itemize}[leftmargin=1.6em]
+\item $L = \ln N$ and $L + \ln L$: log-derivative $\le \frac{1}{L} < 0.017$;
+\item $W_Q = \ln(6.8 + \frac{4\pi}{0.91} N^{1/2}) \ge 32.55$: log-derivative $\le \frac{1}{2 W_Q} < 0.016$;
+\item $W_B = \ln(88 N^{1/4}) \ge 19.44$, $\ln B + 1 \ge 18.96$, $\ln(2B+1) \ge 18.65$: log-derivative
+      $\le \frac{1}{4 \cdot 18.65} < 0.014$;
+\item $\Phi_{\mathrm{ub}}(Q)$: since $\ln\ln Q \ge 3.39$, log-derivative $\le \frac{1}{2(\ln Q)(\ln\ln Q)} < 0.005$;
+\item $\norm{S_2}_4^2$: the dominant off-diagonal factor $M_4(N)^{1/2}(L + \ln L)^2$ scales with
+      $N^{1/2}$ times $(\ln(N/4) + c_{\mathrm{const}})^{1/2}(L + \ln L)^2$, whose log-derivative
+      minus $\frac{1}{2}$ is at most $\frac{1}{2(58.48 + 4.45)} + \frac{2}{59.86} < 0.042$ (the
+      $N^{3/4}$ Mellin contour, diagonal, and $S_2^{\mathrm{rest}}$ pieces have strictly smaller
+      growth rates).
+\end{itemize}
+Therefore the logarithmic derivative $N\frac{T'(N)}{T(N)}$ of each normalized error component satisfies:
+\begin{itemize}[leftmargin=1.6em]
+\item \emph{Minor arc} ($\propto N^{-1/4} \cdot W_Q \cdot L^{1/2} \cdot (\norm{S_2}_4^2 / N^{1/2})$):
+      $\le -\frac{1}{4} + 0.016 + 0.009 + 0.042 = -0.183 < 0$;
+\item \emph{Major ($S_1$)} ($\propto N^{-3/8} \cdot W_B \cdot L^{1/2} \cdot (\norm{S_2}_4^2 / N^{1/2})$):
+      $\le -\frac{3}{8} + 0.014 + 0.009 + 0.042 = -0.310 < 0$;
+\item \emph{Major ($E_2$)} ($\propto N^{-1/4} W_B$): $\le -\frac{1}{4} + 0.014 = -0.236 < 0$;
+\item \emph{Major ($E_2^2$)} ($\propto N^{-1/2} \Phi_{\mathrm{ub}}(Q)^2 (\ln B + 1) W_B^2 \ln(2B+1)$,
+      scaling as $(\ln N)^4(\ln\ln N)^2 N^{-1/2}$):
+      $\le -\frac{1}{2} + 2(0.005) + 4(0.014) = -0.434 < 0$;
+\item \emph{Misc} ($\propto N^{-1/8}$ and $N^{-1/4} L$):
+      $\le -\frac{1}{8}$ and $\le -\frac{1}{4} + 0.017 < -0.23 < 0$.
+\end{itemize}
+Every component is strictly decreasing for all $N \ge 10^{26}$.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{256-bit FLINT Arb outward-rounded analytic bounds (\texttt{logs/cert\_analytic\_arb.log}).}
+\label{tab:arb}
+\footnotesize
+\begin{tabular}{@{}llllll@{}}
+\toprule
+\textbf{Theorem} & \textbf{$N_0$} & \textbf{Main $\ge$} & \textbf{Error $\le$} & \textbf{Ratio $E/M \le$} & \textbf{Range Certified} \\
+\midrule
+Thm~\ref{thm:1}\phantom{a} ($p_1+p_2+x^2$) & $10^{15}$ & $0.1619051506$ & $0.0417417730$ & $\mathbf{0.257817} < 1$ & All $N \ge 10^{15}$ \\
+Thm~\ref{thm:2a} ($p_1+p_2+2x^2$) & $10^{15}$ & $0.2289684599$ & $0.0493618911$ & $\mathbf{0.215584} < 1$ & Even $N \ge 10^{15}$ \\
+Thm~\ref{thm:2b} ($p_1+p_2+3x^2$) & $10^{15}$ & $0.0934759823$ & $0.0508787293$ & $\mathbf{0.544298} < 1$ & All $N \ge 10^{15}$ \\
+Thm~\ref{thm:3}\phantom{a} ($p_1+p_2+p_3^2+p_4^2$) & $10^{26}$ & $0.1930873332$ & $0.1802528610$ & $\mathbf{0.933531} < 1$ & Even $N \ge 10^{26}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=============================================================================
+\section{Self-Contained Finite Bridges and Lean 4.35.0 Formalization}\label{sec:bridge}
+%=============================================================================
+
+To eliminate all reliance on external Goldbach tables (such as~\cite{SHP2014}) or probabilistic
+primality tests, we close the entire finite range $[1, 10^{15}]$ (Theorems~\ref{thm:1}--\ref{thm:2b})
+and $[2, 10^{26}]$ (Theorem~\ref{thm:3}) using two self-contained C++20 programs compiled with
+strict flags (\texttt{-std=c++20 -O3 -fopenmp -Wall -Wextra -Wpedantic -Werror -DNDEBUG}; zero
+\texttt{assert()}, zero compiler warnings) and a standalone zero-import Lean~4.35.0 assembly.
+
+\subsection{Stage~1: Binary Goldbach on \texorpdfstring{$[6, 10^{12}]$}{[6, 1e12]} and Deterministic Square Bridges}
+Stage~1 of \texttt{bridge/\allowbreak goldbach\_\allowbreak and\_\allowbreak stage2.cpp} precomputes all $78{,}503$ odd primes up to
+$1{,}000{,}100 > \sqrt{10^{12}}$ via an exact Sieve of Eratosthenes. After checking $[6, 131{,}136]$
+directly, the remaining even integers in $[131{,}138, 10^{12}]$ are partitioned into $59{,}605$
+L2-resident segments of $2^{23}$ even integers each. On each segment starting at even $E_0$, an
+exact segmented sieve populates an odd-prime bitset starting at $b_0 = E_0 - 131{,}072 + 1$; bit
+$k$ of the coverage bitset (representing $m_k = E_0 + 2k$) is covered by odd prime $p$ precisely
+when bit $65{,}536 - (p+1)/2 + k$ of the prime bitset is $1$. A bit-parallel shift-OR pass over the
+first $180$ odd primes covers $> 99.998\%$ of even integers, and every remaining bit is checked
+directly against the exact bitset (with exact trial-division fallback for $p \ge 131{,}072$).
+
+On 16 threads, Stage~1 verified all $499{,}999{,}999{,}998$ even integers in $[6, 10^{12}]$ in
+$146.29\,\mathrm{s}$ (logged in \texttt{logs/\allowbreak stage12\_\allowbreak 1e12.log}), finding maximum minimal Goldbach
+prime $3457$. This matches OEIS~A025018/A025019 record~\#43 at $599{,}533{,}546{,}358$ (with
+record~\#44 $= 3463$ occurring above $10^{12}$ at $3{,}132{,}059{,}294{,}006$).
+
+From binary Goldbach on $[6, \Delta_2]$ with $\Delta_2 = 10^{12}$, consecutive squares of fixed
+parity step by $a((x+s)^2 - x^2) \le \Delta_2 - 6$ ($s = 2$ for $a \in \{1,3\}$; $s = 1$ for $a=2$),
+deterministically bridging:
+\begin{itemize}[leftmargin=1.6em]
+\item Theorem~\ref{thm:1}: all $N \in [9, 6.250 \times 10^{22}]$ (plus $N = 7$);
+\item Theorem~\ref{thm:2a}: all even $N \in [8, 1.250 \times 10^{23}]$;
+\item Theorem~\ref{thm:2b}: all $N \in [17, 2.083 \times 10^{22}]$ (plus $N \in \{9,11,13,15\}$),
+\end{itemize}
+each exceeding $N_0 = 10^{15}$ by more than $2 \times 10^7\times$.
+
+\subsection{Stage~2: Prime-Square Gaps on \texorpdfstring{$[5, 1.65 \times 10^9]$}{[5, 1.65e9]}}
+Using \texttt{bridge/\allowbreak goldbach\_\allowbreak and\_\allowbreak stage2.cpp}, we run an exact
+segmented Sieve of Eratosthenes over all $81{,}809{,}267$ primes
+$5 = r_0 < \dots < r_K = 1{,}649{,}999{,}987 \le 1.65 \times 10^9$ in $0.14\,\mathrm{s}$, verifying
+in exact 128-bit integer arithmetic that
+\[
+\max_{0 \le i < K} (r_{i+1}^2 - r_i^2) = 864{,}248{,}463{,}072 \le \Delta_2 - 6 = 999{,}999{,}999{,}994.
+\]
+By induction (formally verified as \texttt{stage2\_\allowbreak prime\_\allowbreak square\_\allowbreak bridge}
+in Lean~4), every odd integer $M \in [31, \Delta_3]$ with
+\[
+\Delta_3 := r_K^2 + \Delta_2 = 2{,}722{,}500{,}957{,}100{,}000{,}169
+\]
+is of the form $p_1 + p_2 + p_3^2$ with odd primes $p_1, p_2 \ge 3$ and prime $p_3 \ge 5$.
+
+\subsection{Stage~3: Elementary Pocklington (1914) Prime-Square Ladder to \texorpdfstring{$> 10^{26}$}{> 1e26}}
+Stage~3 of \texttt{bridge/\allowbreak stage3\_\allowbreak pocklington.cpp} constructs a strictly increasing sequence of
+$37{,}278{,}646$ primes $5 = q_0 < q_1 < \dots < q_L = 10{,}000{,}000{,}044{,}647$ in $74.20\,\mathrm{s}$
+on 16 threads (logged in \texttt{logs/\allowbreak stage3\_\allowbreak pocklington.log}). Each $q_j$ is rigorously proved
+prime without probabilistic tests:
+\begin{itemize}[leftmargin=1.6em]
+\item If $q_j \le 3{,}200{,}000$, primality is certified by an exact Sieve of Eratosthenes.
+\item If $q_j > 3{,}200{,}000$, \texttt{certify\_\allowbreak prime\_\allowbreak pocklington} finds a
+      factored divisor $F \mid (q_j - 1)$ with $F^2 > q_j$ (checked in exact 128-bit arithmetic),
+      recursively certifies every distinct prime factor $r \mid F$, and verifies a witness
+      $a_r \in [2, 100]$ satisfying $a_r^{q_j - 1} \equiv 1 \pmod{q_j}$ and
+      $\gcd(a_r^{(q_j - 1)/r} - 1, q_j) = 1$. By Pocklington's theorem~\cite{Pocklington1914}, every
+      prime divisor $p \mid q_j$ satisfies $F \mid (p - 1)$, whence $p \ge F + 1 > \sqrt{q_j}$,
+      proving $q_j$ prime.
+\end{itemize}
+A sequential 128-bit audit verifies $q_j > q_{j-1}$ for all $1 \le j \le L$,
+\[
+\max_{0 \le j < L}(q_{j+1}^2 - q_j^2) = 2{,}690{,}510{,}448{,}858{,}179{,}640
+\le \Delta_3 - 31 = 2{,}722{,}500{,}957{,}100{,}000{,}138,
+\]
+and $q_L^2 + \Delta_3 > 10^{26}$. By induction (\texttt{stage3\_\allowbreak prime\_\allowbreak square\_\allowbreak bridge}
+in Lean~4), every even integer $N \in [56, 10^{26}]$ is of the form $p_1 + p_2 + p_3^2 + p_4^2$ with
+$p_1, p_2 \ge 3$ and $p_3, p_4 \ge 5$.
+
+\subsection{Standalone Lean 4.35.0 Formalization and Adversarial Negative Controls}
+The file \texttt{lean/\allowbreak GrhAdditivePrimes.lean} (zero imports, zero Mathlib, zero \texttt{sorry},
+zero \texttt{native\_decide}) type-checks cleanly under \texttt{lean -DwarningAsError=true} with
+exit code~0 and strictly standard core axioms (\texttt{[propext, Quot.sound]} or
+\texttt{[propext, Classical.choice, Quot.sound]}, logged in \texttt{logs/\allowbreak lean\_\allowbreak 435\_\allowbreak axioms.log}).
+It formally verifies:
+\begin{enumerate}[label=(\arabic*)]
+\item kernel-sound primality (\texttt{noDivIn\_sound});
+\item the core modular and inequality lemmas \texttt{prime\_\allowbreak ge5\_\allowbreak sq\_\allowbreak mod24},
+      \texttt{sum\_\allowbreak two\_\allowbreak prime\_\allowbreak ge5\_\allowbreak sq\_\allowbreak half\_\allowbreak mod12},
+      and \texttt{amgm\_nat};
+\item every finite non-representability proof (all exact exception sets, including
+      \texttt{thm2b\_\allowbreak exc\_\allowbreak odd\_\allowbreak complete}) and every small witness
+      for Theorems~\ref{thm:1}--\ref{thm:3};
+\item the deterministic square-bridge lemmas (\texttt{bridge\_\allowbreak thm1\_\allowbreak to\_\allowbreak 1e15},
+      \texttt{bridge\_\allowbreak thm2a\_\allowbreak to\_\allowbreak 1e15},
+      \texttt{bridge\_\allowbreak thm2b\_\allowbreak to\_\allowbreak 1e15}), the ladder inductions
+      (\texttt{stage2\_\allowbreak prime\_\allowbreak square\_\allowbreak bridge},
+      \texttt{stage3\_\allowbreak prime\_\allowbreak square\_\allowbreak bridge}), and the
+      concrete endpoint checks (\texttt{certified\_\allowbreak stage2\_\allowbreak endpoint},
+      \texttt{certified\_\allowbreak stage3\_\allowbreak endpoint});
+\item all four master assembly theorems: \texttt{master\_\allowbreak theorem\_1},
+      \texttt{master\_\allowbreak theorem\_2a}, \texttt{master\_\allowbreak theorem\_2b}, and
+      \texttt{master\_\allowbreak theorem\_3\_\allowbreak two\_\allowbreak primes\_\allowbreak two\_\allowbreak squares}.
+\end{enumerate}
+
+Finally, \texttt{negative\_controls.sh} verifies five adversarial checks:
+(i)~lowering $N_0$ to $10^{24}$ (Theorem~\ref{thm:3}, $E/M \le 2.276$) or $10^{10}$
+(Theorem~\ref{thm:1}, $E/M \le 2.880$) causes \texttt{cert\_analytic\_arb} to abort;
+(ii)~\texttt{certify\_prime\_pocklington} rejects all $29$ adversarial composites tested (including
+Carmichael numbers, multi-base strong pseudoprimes up to $341{,}550{,}071{,}728{,}321$, and
+$10^{13}$-scale semiprimes and prime squares) while accepting exact trial-division verified primes
+including $r_K$ and $q_L$;
+(iii)~Stage~2 gap overflow aborts and the exact prime count $\pi(10^7) - 2 = 664{,}577$ matches;
+(iv)~an injected Stage~1 counterexample at $m = 10^6$ aborts with non-zero exit code; and
+(v)~an independent Python check reproduces all nine exception lists up to $N = 10^5$ and confirms
+$C_2$ and $H_0(1)$.
+
+%=============================================================================
+\begin{thebibliography}{10}
+
+\bibitem{BMOR2021}
+M.~A.~Bennett, G.~Martin, K.~O'Bryant, and A.~Rechnitzer,
+\emph{Counting zeros of Dirichlet $L$-functions},
+Math.\ Comp.\ \textbf{90} (2021), no.~329, 1455--1482.
+
+\bibitem{HL1923}
+G.~H.~Hardy and J.~E.~Littlewood,
+\emph{Some problems of `Partitio numerorum'; III: On the expression of a number as a sum of primes},
+Acta Math.\ \textbf{44} (1923), 1--70.
+
+\bibitem{Hua1938}
+L.-K.~Hua,
+\emph{Some results in the additive prime-number theory},
+Quart.\ J.\ Math.\ Oxford Ser.\ \textbf{9} (1938), 68--80.
+
+\bibitem{LZ2016}
+A.~Languasco and A.~Zaccagnini,
+\emph{Sum of one prime and two squares of primes in short intervals},
+J.\ Number Theory \textbf{159} (2016), 45--58.
+
+\bibitem{PT2015}
+D.~J.~Platt and T.~S.~Trudgian,
+\emph{Linnik's approximation to Goldbach's conjecture, and other problems},
+J.\ Number Theory \textbf{153} (2015), 54--62.
+
+\bibitem{Pocklington1914}
+H.~C.~Pocklington,
+\emph{The determination of the prime or composite nature of large numbers by Fermat's theorem},
+Proc.\ Cambridge Philos.\ Soc.\ \textbf{18} (1914), 29--30.
+
+\bibitem{Rosser1941}
+J.~B.~Rosser,
+\emph{Explicit bounds for some functions of prime numbers},
+Amer.\ J.\ Math.\ \textbf{63} (1941), 211--232.
+
+\bibitem{RS1962}
+J.~B.~Rosser and L.~Schoenfeld,
+\emph{Approximate formulas for some functions of prime numbers},
+Illinois J.\ Math.\ \textbf{6} (1962), 64--94.
+
+\bibitem{SHP2014}
+T.~Oliveira e Silva, S.~Herzog, and S.~Pardi,
+\emph{Empirical verification of the even Goldbach conjecture and computation of prime gaps up to $4 \cdot 10^{18}$},
+Math.\ Comp.\ \textbf{83} (2014), no.~288, 2033--2060.
+
+\bibitem{Zhang2026}
+R.~Zhang,
+\emph{A preliminary note on Alp\"oge's proposed proof of the generalized Riemann hypothesis},
+preprint (November 2026), \url{https://hexagonmath.org/pdf/2611.00809v1}.
+
+\end{thebibliography}
+
+\end{document}

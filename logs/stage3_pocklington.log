@@ -1,0 +1,18 @@
+===========================================================================
+ZERO-TRUST ELEMENTARY POCKLINGTON (1914) STAGE-3 PRIME-SQUARE LADDER
+  DELTA3   = 2722500957100000169
+  S_step   = 2682500957100000169 | Window W = 30000000000000000
+  Chunks L = 37278645 (covering N in [56, > 10^26]) | threads = 16
+===========================================================================
+  [Stage 3] 5000000 / 37278645 chunks (13.4%) | last q = 3662308668793 | 8.1s elapsed
+  [Stage 3] 10000000 / 37278645 chunks (26.8%) | last q = 5179286589049 | 16.7s elapsed
+  [Stage 3] 15000000 / 37278645 chunks (40.2%) | last q = 6343304687389 | 25.4s elapsed
+  [Stage 3] 20000000 / 37278645 chunks (53.7%) | last q = 7324617337603 | 34.5s elapsed
+  [Stage 3] 25000000 / 37278645 chunks (67.1%) | last q = 8189171138021 | 43.8s elapsed
+  [Stage 3] 30000000 / 37278645 chunks (80.5%) | last q = 8970787519147 | 52.9s elapsed
+  [Stage 3] 35000000 / 37278645 chunks (93.9%) | last q = 9689557961999 | 70.0s elapsed
+  [Stage 3] 37278645 / 37278645 chunks (100.0%) | last q = 10000000044647 | 74.2s elapsed
+
+[Stage 3 DONE] Certified 37278646 Pocklington-1914 primes from q_0 = 5 to q_L = 10000000044647 in 74.20s!
+  max(q_{j+1}^2 - q_j^2) = 2690510448858179640 <= DELTA3 - 31 = 2722500957100000138
+  >>> CERTIFIED STAGE 3: Every even integer N in [56, 1.000000e+26] (> 10^26) is p1+p2+p3^2+p4^2 (p1,p2>=3, p3,p4>=5)! <<<

@@ -1,0 +1,55 @@
+===========================================================================
+256-BIT FLINT ARB STRICT ANALYTIC CERTIFICATE (DIRICHLET GRH)
+===========================================================================
+All 8 closed-form Jensen, Stirling & contour lemmas (J1..J8) CERTIFIED in 256-bit Arb!
+Certified Twin Prime Constant C_2 >= [0.66015574381027 +/- 3.43e-15]
+Certified Thm 3 Singular Series   >= [1.3365597576763 +/- 2.02e-14]
+  [Thm 3 Mellin] H_0(1) upper = [0.2284418914 +/- 1.30e-11]
+  [Thm 3 Mellin] A0/8 upper   = [0.01070821366 +/- 1.91e-14]
+  [Thm 3 Mellin] c_const ub   = [4.450697889 +/- 6.82e-11]
+  [Thm 3 Mellin] H_34_ub      = [15.64580480 +/- 4.86e-11]
+  [Thm 3 Mellin] C_contour ub = [46542.66765 +/- 3.32e-6]
+
+[THEOREM N = p1 + p2 + 1*x^2 at N0 = 10^15, B = 0.0500*sqrt(N)]
+  Main/N^(3/2) >= [0.1619051507 +/- 4.61e-11]
+  Minor        <= [0.02225687077 +/- 1.17e-12]
+  Major 2a     <= [0.006753430342 +/- 4.04e-13]
+  Major 2b     <= [0.009376656272 +/- 3.43e-13]
+  Misc(M3-5,U) <= [0.003354815597 +/- 7.38e-14]
+  TOTAL ERROR  <= [0.04174177298 +/- 2.98e-12]
+  RATIO E/M    <= [0.2578162139 +/- 4.16e-11]
+  >>> CERTIFIED IN 256-BIT ARB: R_1(N) - U_1(N) > 0 FOR ALL N >= 10^15! <<<
+
+[THEOREM N = p1 + p2 + 2*x^2 at N0 = 10^15, B = 0.0500*sqrt(N)]
+  Main/N^(3/2) >= [0.2289684600 +/- 3.10e-12]
+  Minor        <= [0.02402633093 +/- 4.71e-12]
+  Major 2a     <= [0.009550720613 +/- 1.96e-13]
+  Major 2b     <= [0.009376656272 +/- 3.43e-13]
+  Misc(M3-5,U) <= [0.006408183278 +/- 4.00e-14]
+  TOTAL ERROR  <= [0.04936189109 +/- 1.60e-12]
+  RATIO E/M    <= [0.2155838018 +/- 4.96e-11]
+  >>> CERTIFIED IN 256-BIT ARB: R_2(N) - U_2(N) > 0 FOR ALL EVEN N >= 10^15! <<<
+
+[THEOREM N = p1 + p2 + 3*x^2 at N0 = 10^15, B = 0.0500*sqrt(N)]
+  Main/N^(3/2) >= [0.09347598237 +/- 3.60e-12]
+  Minor        <= [0.02538408546 +/- 4.28e-12]
+  Major 2a     <= [0.006656173727 +/- 4.09e-13]
+  Major 2b     <= [0.009376656272 +/- 3.43e-13]
+  Misc(M3-5,U) <= [0.009461813809 +/- 1.79e-13]
+  TOTAL ERROR  <= [0.05087872926 +/- 4.66e-12]
+  RATIO E/M    <= [0.5442973476 +/- 1.81e-11]
+  >>> CERTIFIED IN 256-BIT ARB: R_3(N) - U_3(N) > 0 FOR ALL N >= 10^15! <<<
+
+[THEOREM 3: N = p1 + p2 + p3^2 + p4^2 at N0 = 10^26, B = 20*N^{1/4}]
+  Main/N^2     >= [0.1930873333 +/- 2.21e-11]
+  ||S2||_4^2   <= [9.261017255e+15 +/- 7.24e+4]
+  Minor        <= [0.1762763581 +/- 7.59e-12]
+  Major (S1)   <= [0.0005580578809 +/- 4.47e-14]
+  Major (E2)   <= [0.001016421070 +/- 7.23e-14]
+  Major (E2^2) <= [1.309892819e-5 +/- 2.59e-15]
+  Misc(tail,U) <= [0.002388924944 +/- 1.43e-13]
+  TOTAL ERROR  <= [0.1802528609 +/- 3.09e-11]
+  RATIO E/M    <= [0.9335302209 +/- 8.87e-12]
+  >>> CERTIFIED IN 256-BIT ARB: R_HL(N) - U_HL(N) > 0 FOR ALL EVEN N >= 10^26! <<<
+
+ALL 256-BIT FLINT ARB ANALYTIC CERTIFICATIONS PASSED WITH ZERO ERRORS!
