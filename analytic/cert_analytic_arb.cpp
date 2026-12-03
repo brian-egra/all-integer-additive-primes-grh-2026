@@ -1413,8 +1413,9 @@ static void cert_jensen_and_stirling_lemmas() {
     require_true(arb_lt(tmp, tmp2), "Lemma J6c: E_2 leading coeff < 4.0 failed");
 
     // 7. Verify E_2 secondary coeff via exact probability measure dnu = (-w'(t)/w(0)) dt (mean E_nu[t] <= 2/delta):
-    //    - q* >= 3: E_nu[max(t, 5/7) + 2] <= 19/7 + 4/pi + 2*u < 2*(3.4 + u), so L_2 < W!
-    //    - q* = 1:  E_nu[max(t, 14)] <= 14 + 4/pi + 2*u < 2.25*(6.8 + 2*u) <= 2.25*exp(W), so log(E_nu) < W + log(2.25) < W + 1!
+    //    Pointwise concave majorants max(t, 5/7) <= t + 5/7 and max(t, 14) <= t + 14 on [0, inf):
+    //    - q* >= 3: E_nu[t + 5/7 + 2] <= 19/7 + 4/pi + 2*u < 2*(3.4 + u), so ell(E_nu[t + 5/7]) < W!
+    //    - q* = 1:  E_nu[t + 14] <= 14 + 4/pi + 2*u < 2.25*(6.8 + 2*u) <= 2.25*exp(W), so log(E_nu[t + 14]) < W + log(2.25) < W + 1!
     //    Prefactor = (1/2) * sqrt(2) * C_st14 * sqrt(2*pi) = C_st14 * sqrt(pi).
     //    Since log(1+W) <= W for W >= 0:
     //    LHS_BMOR   <= C_st14*sqrt(pi)*(0.455*W + 2*log(1+W)) <= C_st14*sqrt(pi)*(2.455*W),

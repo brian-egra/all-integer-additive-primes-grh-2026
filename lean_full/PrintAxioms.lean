@@ -1,0 +1,7 @@
+import GrhAdditiveFull.MasterAssembly
+
+#print axioms GrhAdditiveFull.MasterAssembly.theorem_1_all_integers
+#print axioms GrhAdditiveFull.MasterAssembly.theorem_2a_all_even_integers
+#print axioms GrhAdditiveFull.MasterAssembly.theorem_2b_all_integers
+#print axioms GrhAdditiveFull.MasterAssembly.theorem_3_all_even_integers
+#print axioms GrhAdditiveFull.MasterAssembly.all_four_additive_prime_theorems

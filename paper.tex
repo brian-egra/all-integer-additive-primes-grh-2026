@@ -44,7 +44,7 @@ $p_1 + p_2 + ax^2$ ($a \in \{1,2,3\}$) and $p_1 + p_2 + p_3^2 + p_4^2$}
 \author{Brian Daley}
 \address{Egra}
 \email{brian@egra.ai}
-\date{December 2, 2026}
+\date{December 3, 2026}
 
 \begin{document}
 
@@ -79,8 +79,13 @@ zero probabilistic primality testing): Stage~1 verifies binary Goldbach on $[6, 
 verifies all prime-square gaps up to $1.65 \times 10^9$ (reaching
 $\Delta_3 = 2{,}722{,}500{,}957{,}100{,}000{,}169$); and Stage~3 certifies $37{,}278{,}646$ primes
 from $5$ to $10{,}000{,}000{,}044{,}647$ via recursive Pocklington (1914) certification, bridging
-past $10^{26}$. All finite exceptions, small witnesses, modular arithmetic lemmas, bridge inductions,
-and master assemblies are formally verified in standalone zero-import Lean~4.35.0.
+past $10^{26}$. The complete end-to-end analytic, arithmetic, monotonicity, and finite-bridge
+proof of all four all-integer theorems---including an unconditional Mathlib proof of Binet's
+Stirling bound and all circle-method inequalities, completely eliminating any unverified large-$N$
+placeholder hypothesis---is formally verified in Lean~4.35.0 + Mathlib (\texttt{lean\_full/},
+24 modules, $38{,}392$ lines, zero \texttt{sorry}, zero \texttt{native\_decide}, strictly standard
+core axioms), alongside a lightweight standalone zero-import Lean~4.35.0 assembly
+(\texttt{lean/GrhAdditivePrimes.lean}) of the finite exceptions, witnesses, and bridge inductions.
 \end{abstract}
 
 \maketitle
@@ -181,44 +186,54 @@ Assume Dirichlet GRH for all primitive Dirichlet $L$-functions.
 \end{manualtheorem}
 
 \subsection{Architecture and Explicit Trust Boundary}
-Table~\ref{tab:trust} separates what is proved analytically in this manuscript, what numerical
-inequalities are evaluated in 256-bit FLINT Arb, what finite ranges are verified in C++20, and
-what combinatorial and assembly statements are formally checked in the Lean~4.35.0 kernel.
+Table~\ref{tab:trust} separates the explicit mathematical hypotheses (Dirichlet GRH and classical
+literature inputs), the complete end-to-end Lean~4.35.0 + Mathlib formalization of the analytic
+and bridge proofs, the independent 256-bit FLINT Arb numerical cross-check, the self-contained
+C++20 finite-range verifiers, and the standalone zero-import Lean~4.35.0 assembly.
 
 \begin{table}[ht]
 \centering
 \caption{Verification architecture and explicit trust boundary.}
 \label{tab:trust}
 \footnotesize
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{7.1cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{7.3cm}@{}}
 \toprule
-\textbf{Component} & \textbf{Source / Artifact} & \textbf{Exact Scope Verified} \\
+\textbf{Component} & \textbf{Source / Artifact} & \textbf{Exact Scope Verified / Assumed} \\
 \midrule
-Analytic inputs \& proofs & Sections~\ref{sec:grh}--\ref{sec:thm3} + citations &
-Dirichlet GRH (assumed); BMOR~(2021) Thm~1.1~\cite{BMOR2021}; Rosser~(1941) Thm~19~\cite{Rosser1941};
-Rosser--Schoenfeld~(1962) Thms~12, 13, 15~\cite{RS1962}; circle-method, Mellin, Euler--Maclaurin,
-and closed-form error-bound monotonicity proofs (Lemmas~\ref{lem:mono-ax2}, \ref{lem:mono-thm3}). \\
+Explicit analytic hypotheses & Sections~\ref{sec:grh}--\ref{sec:thm3} + citations &
+Dirichlet GRH (\texttt{PrimitiveDirichlet\allowbreak LZerosOnLine}, matching \texttt{lsernau/grh-lean});
+BMOR~(2021) Thm~1.1~\cite{BMOR2021}; Rosser~(1941) Thm~19~\cite{Rosser1941};
+Rosser--Schoenfeld~(1962) Thms~12, 13, 15~\cite{RS1962}; and the unconditional Davenport Mellin
+contour-shift and Hadamard partial-fraction identities~\cite{Davenport2000}
+(\texttt{ExplicitFormula\allowbreak AnalyticInput}; does not assume GRH). \\
 \addlinespace[3pt]
-Numerical certification & \texttt{analytic/cert\_analytic\_arb.cpp} &
-256-bit outward-rounded FLINT Arb evaluation of algebraic/calculus lemmas J1--J8, the twin-prime
-constant and singular-series lower bounds (Sections~\ref{sec:ax2} and~\ref{sec:thm3}), fourth-moment
-Euler products and Mellin constants (Section~\ref{sec:S2-L4}), $\zeta(3/2)<2.613$, and main-term
-dominance at $N_0 = 10^{15}$ (Theorems~\ref{thm:1}--\ref{thm:2b}) and $N_0 = 10^{26}$ (Theorem~\ref{thm:3}). \\
+End-to-end Lean~4 + Mathlib & \texttt{lean\_full/} (24 modules, $38{,}392$ lines; \texttt{MasterAssembly.lean}) &
+Formally verifies the entire analytic proof (explicit-formula zero-sum/contour bounds, unconditional
+Mathlib proof of Binet's Stirling bound, pullback $L^2$-orthogonality, $q$-sums, fourth moment via
+$\Z[\im]$ and Mellin shift, convex minimax, circle-method major/minor arcs, all constant bounds and
+$E/M<1$ inequalities, monotonicity for all $N \ge N_0$, and finite bridges) in
+\texttt{all\_four\_\allowbreak additive\_\allowbreak prime\_\allowbreak theorems} (zero \texttt{sorry},
+zero \texttt{native\_decide}, zero custom axioms; eliminates \texttt{h\_grh\_large} and
+\texttt{BinetStirlingBound}). \\
 \addlinespace[3pt]
-Finite bridge Stages~1--2 & \texttt{bridge/goldbach\_and\_stage2.cpp} &
+Independent Arb cross-check & \texttt{analytic/\allowbreak cert\_\allowbreak analytic\_\allowbreak arb.cpp} &
+Independent 256-bit outward-rounded FLINT Arb evaluation of lemmas J1--J8, singular-series lower
+bounds, fourth-moment Euler products and Mellin constants, $\zeta(3/2)<2.613$, and tight $E/M < 1$
+ratios at $N_0 = 10^{15}$ and $N_0 = 10^{26}$ (Table~\ref{tab:arb}). \\
+\addlinespace[3pt]
+Finite bridge Stages~1--2 & \texttt{bridge/\allowbreak goldbach\_\allowbreak and\_\allowbreak stage2.cpp} &
 Self-contained segmented Sieve of Eratosthenes + bit-parallel shift-OR: binary Goldbach on
-$[6, 10^{12}]$ and all prime-square gaps on $[5, 1.65 \times 10^9]$
+$[6, 10^{12}]$ (\texttt{BinaryGoldbachOddNat}) and all prime-square gaps on $[5, 1.65 \times 10^9]$
 ($\Delta_3 = 2{,}722{,}500{,}957{,}100{,}000{,}169$). \\
 \addlinespace[3pt]
-Finite bridge Stage~3 & \texttt{bridge/stage3\_pocklington.cpp} &
+Finite bridge Stage~3 & \texttt{bridge/\allowbreak stage3\_\allowbreak pocklington.cpp} &
 $37{,}278{,}646$ primes from $5$ to $10{,}000{,}000{,}044{,}647$, each certified prime by recursive
 elementary Pocklington~(1914) theorem (zero Miller--Rabin trust), bridging even $N \in [56, 10^{26}]$. \\
 \addlinespace[3pt]
-Lean~4.35.0 assembly & \texttt{lean/GrhAdditivePrimes.lean} &
-Standalone zero-import proofs (zero \texttt{sorry}, zero \texttt{native\_decide}, standard core
-axioms only) of \texttt{noDivIn\_sound}, mod-24/mod-12/AM-GM lemmas, all finite exception sets \&
-small witnesses, square-bridge \& Stage~2/3 ladder inductions, concrete endpoint checks, and master
-assembly theorems taking the analytic and C++ certificates as explicit hypotheses. \\
+Standalone Lean~4.35.0 & \texttt{lean/\allowbreak GrhAdditivePrimes.lean} &
+Zero-import Lean~4.35.0 formalization (zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide})
+of \texttt{noDivIn\_sound}, mod-24/mod-12/AM-GM lemmas, all finite exception sets \& small witnesses,
+square-bridge \& Stage~2/3 ladder inductions, endpoint checks, and standalone master assemblies. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -649,12 +664,17 @@ parts gives its exact mean bound:
 \mathbb{E}_\nu[t] = \frac{1}{\sqrt{2}}\int_0^\infty \kappa(t)\,dt
 \le \frac{1}{\sqrt{2}}\int_0^\infty \sqrt{2}\,\e^{-(\delta/2)t}\,dt = \frac{2}{\delta}.
 \]
-For $q^* \ge 3$, $\mathbb{E}_\nu[\max(t, 5/7) + 2] \le \frac{19}{7} + \frac{2}{\delta}
+For $q^* \ge 3$, bounding $\max(t, 5/7) \le t + 5/7$ pointwise for all $t \ge 0$ replaces
+$\ell(\max(t,5/7))$ by the genuinely concave function $t \mapsto \ell(t + 5/7)$ on $[0, \infty)$
+with $\mathbb{E}_\nu[t + 5/7 + 2] \le \frac{19}{7} + \frac{2}{\delta}
 \le \frac{19}{7} + \frac{4}{\pi} + 2u < 2(3.4 + u)$ (as $\frac{19}{7} + \frac{4}{\pi} < 6.8$,
-Arb Lemma~J7a), so $\ell(\mathbb{E}_\nu[\max(t,5/7)]) < \ln\frac{2q^*(3.4+u)}{2\pi} \le W - \ln\pi < W$.
-For $q^* = 1$, $\mathbb{E}_\nu[\max(t, 14)] \le 14 + \frac{2}{\delta} \le 14 + \frac{4}{\pi} + 2u
-< 2.25(6.8 + 2u) \le 2.25\,\e^W$ and $\ln(2.25) < 1$ (Arb Lemmas~J7b--J7c), so
-$\ln(\mathbb{E}_\nu[\max(t,14)]) < W + 1$. Applying Jensen's inequality under $d\nu$ and
+Arb Lemma~J7a), so $\ell(\mathbb{E}_\nu[t + 5/7]) < \ln\frac{2q^*(3.4+u)}{2\pi} \le W - \ln\pi < W$.
+For $q^* = 1$, bounding $\mathbf{1}_{t \ge 14}(0.274\ln t + 0.886\ln\ln t + 4.926)
+\le 0.274\ln(t+14) + 0.886\ln\ln(t+14) + 4.926$ pointwise for all $t \ge 0$ gives a genuinely
+concave function on $[0, \infty)$ with $\mathbb{E}_\nu[t + 14] \le 14 + \frac{2}{\delta}
+\le 14 + \frac{4}{\pi} + 2u < 2.25(6.8 + 2u) \le 2.25\,\e^W$ and $\ln(2.25) < 1$
+(Arb Lemmas~J7b--J7c), so $\ln(\mathbb{E}_\nu[t + 14]) < W + 1$. Applying Jensen's inequality
+under $d\nu$ to these concave upper bounds and
 multiplying by $\frac{C_{\mathrm{st}}\sqrt{2\pi}}{2}\cdot \kappa(0) = C_{\mathrm{st}}\sqrt{\pi}$,
 the elementary bound $\ln(1+W) \le W$ ($W \ge 0$) reduces both
 $0.455\,W + 2\ln(1+W) \le 2.455\,W$ (for $q^* \ge 3$) and
@@ -1300,8 +1320,8 @@ upper-bound component satisfies:
 \item \emph{Major ($S_1$) upper bound} (scaling with $N^{-3/8} W_B L^{1/2}$ times the normalized Section~\ref{sec:S2-L4}
       bound): $\le -\frac{3}{8} + 0.014 + 0.009 + 0.042 = -0.310 < 0$;
 \item \emph{Major ($E_2$) upper bound} ($\propto N^{-1/4} W_B$): $\le -\frac{1}{4} + 0.014 = -0.236 < 0$;
-\item \emph{Major ($E_2^2$) upper bound} (scaling with $N^{-1/2}\Phi_{\mathrm{ub}}(Q)^2(\ln B + 1)$
-      times $W_B^2\ln(2B+1)$, i.e.\ $(\ln N)^4(\ln\ln N)^2 N^{-1/2}$):
+\item \emph{Major ($E_2^2$) upper bound} (combining $N^{-1/2}\Phi_{\mathrm{ub}}(Q)^2$, $\ln B + 1$,
+      and $W_B^2\ln(2B+1)$, scaling overall as $(\ln N)^4(\ln\ln N)^2 N^{-1/2}$):
       $\le -\frac{1}{2} + 2(0.005) + 4(0.014) = -0.434 < 0$;
 \item \emph{Misc upper bounds} ($18.75/\sqrt{B} \propto N^{-1/8}$ and $1.65(\ln N)N^{-1/4} \propto N^{-1/4} L$):
       $\le -\frac{1}{8}$ and $\le -\frac{1}{4} + 0.017 < -0.23 < 0$.
@@ -1337,7 +1357,9 @@ To eliminate all reliance on external Goldbach tables (such as~\cite{SHP2014}) o
 primality tests, we close the entire finite range $[1, 10^{15}]$ (Theorems~\ref{thm:1}--\ref{thm:2b})
 and $[2, 10^{26}]$ (Theorem~\ref{thm:3}) using two self-contained C++20 programs compiled with
 strict flags (\texttt{-std=c++20 -O3 -fopenmp -Wall -Wextra -Wpedantic -Werror -DNDEBUG}; zero
-\texttt{assert()}, zero compiler warnings) and a standalone zero-import Lean~4.35.0 assembly.
+\texttt{assert()}, zero compiler warnings), paired with both a complete end-to-end
+Lean~4.35.0 + Mathlib formalization (\texttt{lean\_full/}) and a lightweight standalone zero-import
+Lean~4.35.0 assembly (\texttt{lean/\allowbreak GrhAdditivePrimes.lean}).
 
 \subsection{Stage~1: Binary Goldbach on \texorpdfstring{$[6, 10^{12}]$}{[6, 1e12]} and Deterministic Square Bridges}
 Stage~1 of \texttt{bridge/\allowbreak goldbach\_\allowbreak and\_\allowbreak stage2.cpp} precomputes all $78{,}503$ odd primes up to
@@ -1404,12 +1426,100 @@ and $q_L^2 + \Delta_3 > 10^{26}$. By induction (\texttt{stage3\_\allowbreak prim
 in Lean~4), every even integer $N \in [56, 10^{26}]$ is of the form $p_1 + p_2 + p_3^2 + p_4^2$ with
 $p_1, p_2 \ge 3$ and $p_3, p_4 \ge 5$.
 
-\subsection{Standalone Lean 4.35.0 Formalization and Adversarial Negative Controls}
-The file \texttt{lean/\allowbreak GrhAdditivePrimes.lean} (zero imports, zero Mathlib, zero \texttt{sorry},
-zero \texttt{native\_decide}) type-checks cleanly under \texttt{lean -DwarningAsError=true} with
+\subsection{End-to-End Lean 4.35.0 + Mathlib Formalization}
+The directory \texttt{lean\_full/} provides a complete end-to-end Lean~4.35.0 + Mathlib
+formalization (Mathlib revision \texttt{56a00585}; $24$ library modules totaling $38{,}392$ lines
+under \texttt{GrhAdditive\allowbreak Full/}, plus root entry points
+\texttt{GrhAdditive\allowbreak Full.lean} and \texttt{PrintAxioms.lean}) that proves all four main
+theorems of this paper directly inside the Lean kernel. It completely eliminates the placeholder
+large-$N$ analytic hypothesis \texttt{h\_grh\_large} and discharges Binet's Stirling bound
+(\texttt{Binet\allowbreak Stirling\allowbreak Bound}) unconditionally in Mathlib via
+\texttt{Section4\allowbreak Constants.\allowbreak binet\allowbreak Stirling\allowbreak Bound\_\allowbreak proved}.
+The library builds cleanly via \texttt{lake build GrhAdditive\allowbreak Full} with exit code~0,
+zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, zero custom \texttt{axiom}
+declarations, and zero \texttt{unsafe}/\texttt{implemented\_by}/\texttt{extern} escapes. Running
+\texttt{lake env lean PrintAxioms.lean} (logged in
+\texttt{logs/\allowbreak lean\_\allowbreak full\_\allowbreak axioms.log}) confirms that all five
+exported master theorems in \texttt{GrhAdditive\allowbreak Full.\allowbreak Master\allowbreak Assembly}
+--- namely
+\texttt{theorem\_1\_\allowbreak all\_\allowbreak integers},
+\texttt{theorem\_2a\_\allowbreak all\_\allowbreak even\_\allowbreak integers},
+\texttt{theorem\_2b\_\allowbreak all\_\allowbreak integers},
+\texttt{theorem\_3\_\allowbreak all\_\allowbreak even\_\allowbreak integers}, and
+\texttt{all\_four\_\allowbreak additive\_\allowbreak prime\_\allowbreak theorems} ---
+depend strictly on the standard Lean~4 core axioms
+\texttt{[propext, Classical.choice, Quot.sound]}.
+
+The $24$ library modules mirror Sections~\ref{sec:grh}--\ref{sec:bridge} directly, as summarized in
+Table~\ref{tab:lean-modules}.
+
+\begin{table}[ht]
+\centering
+\caption{Module organization of the end-to-end Lean~4.35.0 + Mathlib formalization (\texttt{lean\_full/}, $24$ modules, $38{,}392$ lines).}
+\label{tab:lean-modules}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule
+\textbf{Section / Role} & \textbf{Modules under \texttt{GrhAdditiveFull/}} & \textbf{Key Formalized Results} \\
+\midrule
+Interfaces \& Binet/Stirling &
+\texttt{DirichletGRH}, \texttt{StirlingBinet}, \texttt{Section4Constants} &
+Dirichlet GRH \& literature specs; unconditional Mathlib proof of Binet's Stirling bound (\texttt{binetStirlingBound\_proved}); Section~\ref{sec:S2-L4} constants. \\
+\addlinespace[3pt]
+Explicit formulas (\S\ref{sec:grh}) &
+\texttt{ExplicitFormula} + submodules \texttt{DefsAndBasic}, \texttt{ZeroSumBounds}, \texttt{ZeroSumBoundsE2}, \texttt{LogDerivBounds}, \texttt{ContourAndResidue} &
+Lemmas~\ref{lem:E1-bound} and~\ref{lem:E2-bound}, Tonelli--Stieltjes zero sums, concave Jensen shifts, digamma/$L'/L$ bounds, residues, and $\operatorname{Re}(s)=-1/2$ contour integrals. \\
+\addlinespace[3pt]
+Circle-method tools (\S\S\ref{sec:grh}--\ref{sec:thm3}) &
+\texttt{ExponentialSumsL2}, \texttt{PullbackOrthogonality}, \texttt{QSumBounds}, \texttt{ConvexMinimax}, \texttt{Monotonicity} &
+Lemmas~\ref{lem:L2S1}, \ref{lem:pullback}, \ref{lem:qsums}, \ref{lem:mono-ax2}, \ref{lem:convex-minimax}, and~\ref{lem:mono-thm3}. \\
+\addlinespace[3pt]
+Fourth moment (\S\ref{sec:S2-L4}) &
+\texttt{GaussianL4Moment} + submodules \texttt{GaussianIntCount}, \texttt{ZetaLThreeQuarters}, \texttt{MellinContour} &
+Proposition~\ref{prop:gauss-off} ($\Z[\im]$ factorization), Lemma~\ref{lem:mellin-34}, Mellin contour shift, and certified $\norm{S_2}_4^2$ bound. \\
+\addlinespace[3pt]
+Main theorems \& bridges (\S\S\ref{sec:ax2}, \ref{sec:thm3}--\ref{sec:bridge}) &
+\texttt{CircleMethodAx2}, \texttt{AdaptersAx2}, \texttt{CircleMethodHua}, \texttt{FiniteBridge}, \texttt{MasterAssemblyAx2}, \texttt{MasterAssembly} &
+All four large-$N$ circle-method proofs, finite exceptions \& bridges, and \texttt{all\_four\_\allowbreak additive\_\allowbreak prime\_\allowbreak theorems}. \\
+\bottomrule
+\end{tabular}
+\end{table}
+Notably, formalizing Lemma~\ref{lem:E2-bound} in \texttt{ZeroSumBoundsE2.lean} caught a subtle
+concavity requirement in the secondary Jensen step: because $t \mapsto \ell(\max(t,5/7))$ and
+$t \mapsto \mathbf{1}_{t \ge 14}(\cdots)$ are piecewise flat near $t = 0$, they are not globally
+concave on $[0,\infty)$, so Jensen's inequality requires first passing to the pointwise concave
+majorants $\max(t, 5/7) \le t + 5/7$ and $\max(t, 14) \le t + 14$; this correction is incorporated
+uniformly in Section~\ref{sec:grh}, \texttt{analytic/\allowbreak cert\_\allowbreak analytic\_\allowbreak arb.cpp}
+(Lemmas~J7a--J7c), and \texttt{lean\_full/}.
+
+For complete transparency, \texttt{all\_four\_\allowbreak additive\_\allowbreak prime\_\allowbreak theorems}
+takes no hidden axioms and takes \emph{exactly} the following explicit \texttt{Prop} parameters:
+\begin{enumerate}[label=(\roman*)]
+\item \texttt{PrimitiveDirichletLZerosOnLine} (Dirichlet GRH for all primitive Dirichlet
+      $L$-functions in the critical strip $0 < \operatorname{Re}(s) < 1$, matching
+      \texttt{lsernau/grh-lean} \texttt{Statements.lean} bit-for-bit);
+\item \texttt{RosserSchoenfeld1962} (Rosser--Schoenfeld~\cite{RS1962}, Theorems~12, 13, and~15);
+\item \texttt{BMOR2021Bound} (Bennett--Martin--O'Bryant--Rechnitzer~\cite{BMOR2021}, Theorem~1.1);
+\item \texttt{Rosser1941Bound} (Rosser~\cite{Rosser1941}, Theorem~19 together with $\gamma_1 > 14$);
+\item \texttt{ExplicitFormulaAnalyticInput} (the classical \emph{unconditional} Davenport~\cite{Davenport2000}
+      Mellin contour-shift identities~\eqref{eq:E1-mellin}--\eqref{eq:E2-mellin} and Hadamard
+      partial-fraction difference at $s = 1, 3/2$ for primitive Dirichlet $L$-functions; this
+      structure does \emph{not} assume GRH---nontrivial zeros are placed only in
+      $0 < \operatorname{Re}(\rho) < 1$, and \texttt{PrimitiveDirichletLZerosOnLine} is applied
+      inside the Lean proof to deduce $\operatorname{Re}(\rho) = 1/2$);
+\item the finite computational certificates (\texttt{BinaryGoldbachOddNat} on $[6, 10^{12}]$
+      together with the Stage~2 and Stage~3 prime-square ladder sequences $r_i, q_j$ certified by
+      \texttt{bridge/\allowbreak goldbach\_\allowbreak and\_\allowbreak stage2.cpp} and
+      \texttt{bridge/\allowbreak stage3\_\allowbreak pocklington.cpp}).
+\end{enumerate}
+
+\subsection{Standalone Zero-Import Lean 4.35.0 Assembly and Adversarial Negative Controls}
+For fast dependency-free checking, the repository also retains the standalone file
+\texttt{lean/\allowbreak GrhAdditivePrimes.lean} (zero imports, zero Mathlib, zero \texttt{sorry},
+zero \texttt{native\_decide}), which type-checks cleanly under \texttt{lean -DwarningAsError=true} with
 exit code~0 and strictly standard core axioms (\texttt{[propext, Quot.sound]} or
 \texttt{[propext, Classical.choice, Quot.sound]}, logged in \texttt{logs/\allowbreak lean\_\allowbreak 435\_\allowbreak axioms.log}).
-It formally verifies:
+It independently verifies:
 \begin{enumerate}[label=(\arabic*)]
 \item kernel-sound primality (\texttt{noDivIn\_sound});
 \item the core modular and inequality lemmas \texttt{prime\_\allowbreak ge5\_\allowbreak sq\_\allowbreak mod24},
@@ -1451,12 +1561,18 @@ wording in an earlier version of Lemmas~\ref{lem:mono-ax2} and~\ref{lem:mono-thm
 omitted reference to Estermann~\cite{Estermann1937}.
 
 %=============================================================================
-\begin{thebibliography}{11}
+\begin{thebibliography}{12}
 
 \bibitem{BMOR2021}
 M.~A.~Bennett, G.~Martin, K.~O'Bryant, and A.~Rechnitzer,
 \emph{Counting zeros of Dirichlet $L$-functions},
 Math.\ Comp.\ \textbf{90} (2021), no.~329, 1455--1482.
+
+\bibitem{Davenport2000}
+H.~Davenport,
+\emph{Multiplicative Number Theory},
+3rd ed., revised by H.~L.~Montgomery, Graduate Texts in Mathematics, vol.~74,
+Springer-Verlag, New York, 2000.
 
 \bibitem{Estermann1937}
 T.~Estermann,
