@@ -74,7 +74,7 @@ and a sieve-free fourth-moment bound for prime squares via unique factorization 
 Mellin inversion. The resulting explicit inequalities and constants are evaluated in 256-bit
 outward-rounded FLINT Arb ball arithmetic at $N_0 = 10^{15}$ (Theorems~\ref{thm:1}--\ref{thm:2b})
 and $N_0 = 10^{26}$ (Theorem~\ref{thm:3}), and extended to all $N \ge N_0$ via explicit monotonicity
-proofs. The finite ranges are closed by a self-contained C++20 computation (zero external tables,
+proofs for the closed-form error upper bounds. The finite ranges are closed by a self-contained C++20 computation (zero external tables,
 zero probabilistic primality testing): Stage~1 verifies binary Goldbach on $[6, 10^{12}]$; Stage~2
 verifies all prime-square gaps up to $1.65 \times 10^9$ (reaching
 $\Delta_3 = 2{,}722{,}500{,}957{,}100{,}000{,}169$); and Stage~3 certifies $37{,}278{,}646$ primes
@@ -91,11 +91,12 @@ and master assemblies are formally verified in standalone zero-import Lean~4.35.
 
 Hybrid additive problems combining primes with squares sit naturally between the binary Goldbach
 conjecture and Waring--Goldbach problems. In their 1923 memoir~\cite{HL1923}, Hardy and Littlewood
-formulated quantitative conjectures for additive representations by primes and squares. Following
-Vinogradov's method, Hua~\cite{Hua1938} proved unconditionally that almost all integers in the
-admissible residue classes are sums of one prime and two squares of primes ($p_1 + p_2^2 + p_3^2$),
-from which it follows that every sufficiently large even integer admits a representation as two
-primes and two squares of primes:
+formulated quantitative conjectures for additive representations by primes and squares.
+Estermann~\cite{Estermann1937} proved unconditionally that every sufficiently large integer is a sum
+of two primes and a square ($p_1 + p_2 + x^2$). Following Vinogradov's method, Hua~\cite{Hua1938}
+proved unconditionally that almost all integers in the admissible residue classes are sums of one
+prime and two squares of primes ($p_1 + p_2^2 + p_3^2$), from which it follows that every
+sufficiently large even integer admits a representation as two primes and two squares of primes:
 \begin{equation}\label{eq:two-p-two-sq}
 N = p_1 + p_2 + p_3^2 + p_4^2.
 \end{equation}
@@ -196,7 +197,7 @@ what combinatorial and assembly statements are formally checked in the Lean~4.35
 Analytic inputs \& proofs & Sections~\ref{sec:grh}--\ref{sec:thm3} + citations &
 Dirichlet GRH (assumed); BMOR~(2021) Thm~1.1~\cite{BMOR2021}; Rosser~(1941) Thm~19~\cite{Rosser1941};
 Rosser--Schoenfeld~(1962) Thms~12, 13, 15~\cite{RS1962}; circle-method, Mellin, Euler--Maclaurin,
-and monotonicity proofs (Lemmas~\ref{lem:mono-ax2}, \ref{lem:mono-thm3}). \\
+and closed-form error-bound monotonicity proofs (Lemmas~\ref{lem:mono-ax2}, \ref{lem:mono-thm3}). \\
 \addlinespace[3pt]
 Numerical certification & \texttt{analytic/cert\_analytic\_arb.cpp} &
 256-bit outward-rounded FLINT Arb evaluation of algebraic/calculus lemmas J1--J8, the twin-prime
@@ -688,8 +689,8 @@ probability density $v^{-3/4}\e^{-v}/\Gamma(1/4)$ (mean $\Gamma(5/4)/\Gamma(1/4)
 \]
 For $N \ge 10^{26}$ and $q, R \le 25 N^{1/4}$, we have $2/\delta \le 2(1 + 2/\pi)R < 4R$ and hence
 $(R/N)^{1/4}(2/\delta)^{1/4} \le \sqrt{2}\,R^{1/2} N^{-1/4} \le 5\sqrt{2}\,N^{-1/8}$, yielding
-$\abs{R_{2,-1/2}(\chi^*,z)} < 0.60 < 1$ (certified at $N_0 = 10^{26}$ in 256-bit Arb, Lemma~J8b,
-and strictly decreasing for $N \ge 10^{26}$). Combining with~\eqref{eq:Rimprim-Rgcd} gives~\eqref{eq:E2-closed}.
+$\abs{R_{2,-1/2}(\chi^*,z)} < 0.60 < 1$ (with the resulting closed-form upper bound certified at
+$N_0 = 10^{26}$ in 256-bit Arb, Lemma~J8b, and strictly decreasing for $N \ge 10^{26}$). Combining with~\eqref{eq:Rimprim-Rgcd} gives~\eqref{eq:E2-closed}.
 \end{proof}
 
 %=============================================================================
@@ -910,9 +911,11 @@ bound each normalized error term $E_i(N)/N^{3/2}$:
   \end{itemize}
 \end{itemize}
 
-\begin{lemma}[Strict monotonicity for all $N \ge 10^{15}$]\label{lem:mono-ax2}
-With $B(N)$ as in~\eqref{eq:BN-ax2}, every normalized error term $E_i(N)/N^{3/2}$ above is strictly
-decreasing in $N$ for all $N \ge 10^{15}$.
+\begin{lemma}[Strict monotonicity of the closed-form error upper bounds for $N \ge 10^{15}$]\label{lem:mono-ax2}
+With $B(N)$ as in~\eqref{eq:BN-ax2}, every explicit closed-form analytic upper bound derived on the
+right-hand sides above for the normalized error components (Minor arc, Major~2a, Major~2b,
+$\mathrm{M3}$, $\mathrm{M4}$, $\mathrm{M5}$, and $U_a(N)/N^{3/2}$) is strictly decreasing in $N$
+for all $N \ge 10^{15}$.
 \end{lemma}
 
 \begin{proof}
@@ -930,23 +933,28 @@ each of the five positive summands in~\eqref{eq:Elow} divided by $\sqrt{N}$ is a
 one factor from $\{1, \ln B, \ln(B+10)\}$ and at most one factor from $\{1, L\}$, times $N^{-1/2}$,
 so every summand has logarithmic derivative at most $0.036 + 0.029 - 0.5 = -0.435 < 0$.
 
-Checking the logarithmic derivative $N\frac{T'(N)}{T(N)}$ of every individual summand $T(N)$:
+Checking the logarithmic derivative $N\frac{T'(N)}{T(N)}$ of every individual summand $T(N)$ in the
+closed-form right-hand-side upper bounds above:
 \begin{itemize}[leftmargin=1.6em]
-\item \emph{Minor arc:} $\sqrt{N/B(N)}\cdot N^{-1/2}\cdot L \propto L^{5/4}\e^{-L/4}$ has log-derivative
+\item \emph{Minor arc upper bound:} $\sqrt{N/B(N)}\cdot N^{-1/2}\cdot L \propto L^{5/4}\e^{-L/4}$ has log-derivative
       $\frac{5}{4L} - \frac{1}{4} < -0.21 < 0$; the $N^{1/4}$ and $0.5$ pieces decay even faster.
-\item \emph{Major 2a:} $\frac{\sqrt{B}}{\sqrt{N}}\cdot W_B\ln(2B+1)$ has log-derivative
+\item \emph{Major 2a upper bound:} $\frac{\sqrt{B}}{\sqrt{N}}\cdot W_B\ln(2B+1)$ has log-derivative
       $\le -\frac{1}{4} - \frac{1}{4L} + 2(0.036) < -0.17 < 0$; the $E_{\Theta,a}$ term
       $\frac{B}{N} W_B$ has log-derivative $\le -\frac{1}{2} + 0.036 < -0.46 < 0$.
-\item \emph{Major 2b:} Part~1's leading term $\frac{B^{3/2}}{N} W_B^2 (\ln B + 1)$ has
+\item \emph{Major 2b upper bound:} Part~1's leading term $\frac{B^{3/2}}{N} W_B^2 (\ln B + 1)$ has
       log-derivative $\le -\frac{1}{4} + 3(0.036) < -0.14 < 0$ (since $B^{3/2}/N \propto L^{-3/4}\e^{-L/4}$
       has negative $L^{-3/4}$ derivative too); Part~2's leading term $\frac{B^2}{N^{3/2}} W_B^2 \ln(2B+1)$
       has log-derivative $\le -\frac{1}{2} + 3(0.036) < -0.39 < 0$.
-\item \emph{Misc ($\mathrm{M3}, \mathrm{M4}, \mathrm{M5}, U_a$):} $\mathrm{M3}$ and $U_a$ have
-      log-derivative $\le -\frac{1}{2} + 0.036 < -0.46 < 0$; $\mathrm{M4}$ and $\mathrm{M5}$ scale
-      as $B(N)^{-1/2} \propto L^{1/4}\e^{-L/4}$ with log-derivative $\frac{1}{4L} - \frac{1}{4} < -0.24 < 0$.
+\item \emph{Misc upper bounds ($\mathrm{M3}, \mathrm{M4}, \mathrm{M5}, U_a$):} The closed-form upper bounds
+      $0.502(\ln B + 1)N^{-1/2}$ for $\mathrm{M3}$ and $\frac{4.01\ln N}{\e\sqrt{a N}}$ for $U_a(N)/N^{3/2}$
+      have log-derivative $\le -\frac{1}{2} + 0.036 < -0.46 < 0$; the upper bounds for $\mathrm{M4}$ and
+      $\mathrm{M5}$ scale as $B(N)^{-1/2} \propto L^{1/4}\e^{-L/4}$ with log-derivative
+      $\frac{1}{4L} - \frac{1}{4} < -0.24 < 0$.
 \end{itemize}
-Since every summand has strictly negative derivative for all $N \ge 10^{15}$, their sum is strictly
-decreasing for all $N \ge 10^{15}$.
+Since every summand in these closed-form upper bounds has strictly negative derivative for all
+$N \ge 10^{15}$, their sum—which majorizes the total normalized error at every $N \ge 10^{15}$—is
+strictly decreasing for all $N \ge 10^{15}$ (even though raw un-majorized quantities such as
+$\mathrm{M3}$ or $U_a(N)/N^{3/2}$ can oscillate locally across denominator cutoffs and residue classes).
 \end{proof}
 
 Evaluating the resulting explicit bounds at $N_0 = 10^{15}$ in \texttt{cert\_analytic\_arb.cpp}
@@ -1261,9 +1269,12 @@ On $\Maj$, write $S_1^2 S_2^2 - M_1^2 M_2^2 = (S_1^2 - M_1^2)S_2^2 + M_1^2(2M_2 
   $U_{\mathrm{HL}}(N)/N^2 \le 1.135(\ln N)N^{-1/4} < 1.65(\ln N)N^{-1/4}$.
 \end{itemize}
 
-\begin{lemma}[Strict monotonicity for all even $N \ge 10^{26}$]\label{lem:mono-thm3}
-Every normalized error term for Theorem~\ref{thm:3} above is strictly decreasing in $N$ for all
-$N \ge 10^{26}$.
+\begin{lemma}[Strict monotonicity of the closed-form error upper bounds for $N \ge 10^{26}$]\label{lem:mono-thm3}
+Every explicit closed-form analytic upper bound derived on the right-hand sides above for the
+normalized error components of Theorem~\ref{thm:3} (Minor arc, Major~($S_1$), Major~($E_2$),
+Major~($E_2^2$), singular-series and singular-integral tails, and $U_{\mathrm{HL}}(N)/N^2$, with
+$\norm{S_2}_4^2$ replaced by its closed-form Section~\ref{sec:S2-L4} upper bound) is strictly
+decreasing in $N$ for all $N \ge 10^{26}$.
 \end{lemma}
 
 \begin{proof}
@@ -1275,26 +1286,30 @@ For each positive logarithmic factor, we bound $N\frac{f'(N)}{f(N)}$ directly:
 \item $W_B = \ln(88 N^{1/4}) \ge 19.44$, $\ln B + 1 \ge 18.96$, $\ln(2B+1) \ge 18.65$: log-derivative
       $\le \frac{1}{4 \cdot 18.65} < 0.014$;
 \item $\Phi_{\mathrm{ub}}(Q)$: since $\ln\ln Q \ge 3.39$, log-derivative $\le \frac{1}{2(\ln Q)(\ln\ln Q)} < 0.005$;
-\item $\norm{S_2}_4^2$: the dominant off-diagonal factor $M_4(N)^{1/2}(L + \ln L)^2$ scales with
-      $N^{1/2}$ times $(\ln(N/4) + c_{\mathrm{const}})^{1/2}(L + \ln L)^2$, whose log-derivative
-      minus $\frac{1}{2}$ is at most $\frac{1}{2(58.48 + 4.45)} + \frac{2}{59.86} < 0.042$ (the
-      $N^{3/4}$ Mellin contour, diagonal, and $S_2^{\mathrm{rest}}$ pieces have strictly smaller
-      growth rates).
+\item Closed-form Section~\ref{sec:S2-L4} upper bound on $\norm{S_2}_4^2$: the dominant off-diagonal
+      upper-bound factor scales with $N^{1/2}(\ln(N/4) + c_{\mathrm{const}})^{1/2}(L + \ln L)^2$,
+      whose log-derivative minus $\frac{1}{2}$ is at most
+      $\frac{1}{2(58.48 + 4.45)} + \frac{2}{59.86} < 0.042$ (the $N^{3/4}$ Mellin contour, diagonal,
+      and $S_2^{\mathrm{rest}}$ upper-bound pieces have strictly smaller growth rates).
 \end{itemize}
-Therefore the logarithmic derivative $N\frac{T'(N)}{T(N)}$ of each normalized error component satisfies:
+Therefore the logarithmic derivative $N\frac{T'(N)}{T(N)}$ of each closed-form normalized
+upper-bound component satisfies:
 \begin{itemize}[leftmargin=1.6em]
-\item \emph{Minor arc} ($\propto N^{-1/4} \cdot W_Q \cdot L^{1/2} \cdot (\norm{S_2}_4^2 / N^{1/2})$):
+\item \emph{Minor arc upper bound} ($\propto N^{-1/4} \cdot W_Q \cdot L^{1/2} \cdot (\text{closed-form bound on }\norm{S_2}_4^2 / N^{1/2})$):
       $\le -\frac{1}{4} + 0.016 + 0.009 + 0.042 = -0.183 < 0$;
-\item \emph{Major ($S_1$)} ($\propto N^{-3/8} \cdot W_B \cdot L^{1/2} \cdot (\norm{S_2}_4^2 / N^{1/2})$):
+\item \emph{Major ($S_1$) upper bound} ($\propto N^{-3/8} \cdot W_B \cdot L^{1/2} \cdot (\text{closed-form bound on }\norm{S_2}_4^2 / N^{1/2})$):
       $\le -\frac{3}{8} + 0.014 + 0.009 + 0.042 = -0.310 < 0$;
-\item \emph{Major ($E_2$)} ($\propto N^{-1/4} W_B$): $\le -\frac{1}{4} + 0.014 = -0.236 < 0$;
-\item \emph{Major ($E_2^2$)} ($\propto N^{-1/2} \Phi_{\mathrm{ub}}(Q)^2 (\ln B + 1) W_B^2 \ln(2B+1)$,
+\item \emph{Major ($E_2$) upper bound} ($\propto N^{-1/4} W_B$): $\le -\frac{1}{4} + 0.014 = -0.236 < 0$;
+\item \emph{Major ($E_2^2$) upper bound} ($\propto N^{-1/2} \Phi_{\mathrm{ub}}(Q)^2 (\ln B + 1) W_B^2 \ln(2B+1)$,
       scaling as $(\ln N)^4(\ln\ln N)^2 N^{-1/2}$):
       $\le -\frac{1}{2} + 2(0.005) + 4(0.014) = -0.434 < 0$;
-\item \emph{Misc} ($\propto N^{-1/8}$ and $N^{-1/4} L$):
+\item \emph{Misc upper bounds} ($18.75/\sqrt{B} \propto N^{-1/8}$ and $1.65(\ln N)N^{-1/4} \propto N^{-1/4} L$):
       $\le -\frac{1}{8}$ and $\le -\frac{1}{4} + 0.017 < -0.23 < 0$.
 \end{itemize}
-Every component is strictly decreasing for all $N \ge 10^{26}$.
+Every closed-form upper-bound component is strictly decreasing for all $N \ge 10^{26}$, so their
+sum—which majorizes the total normalized error at every even $N \ge 10^{26}$—is strictly decreasing
+for all $N \ge 10^{26}$ (even though raw un-majorized quantities such as $U_{\mathrm{HL}}(N)/N^2$
+can oscillate across residue classes).
 \end{proof}
 
 \begin{table}[ht]
@@ -1434,6 +1449,11 @@ $C_2$ and $H_0(1)$.
 M.~A.~Bennett, G.~Martin, K.~O'Bryant, and A.~Rechnitzer,
 \emph{Counting zeros of Dirichlet $L$-functions},
 Math.\ Comp.\ \textbf{90} (2021), no.~329, 1455--1482.
+
+\bibitem{Estermann1937}
+T.~Estermann,
+\emph{Proof that every large integer is the sum of two primes and a square},
+Proc.\ London Math.\ Soc.\ (2) \textbf{42} (1937), 501--516.
 
 \bibitem{HL1923}
 G.~H.~Hardy and J.~E.~Littlewood,
