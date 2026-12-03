@@ -952,9 +952,9 @@ closed-form right-hand-side upper bounds above:
       $\frac{1}{4L} - \frac{1}{4} < -0.24 < 0$.
 \end{itemize}
 Since every summand in these closed-form upper bounds has strictly negative derivative for all
-$N \ge 10^{15}$, their sum—which majorizes the total normalized error at every $N \ge 10^{15}$—is
-strictly decreasing for all $N \ge 10^{15}$ (even though raw un-majorized quantities such as
-$\mathrm{M3}$ or $U_a(N)/N^{3/2}$ can oscillate locally across denominator cutoffs and residue classes).
+$N \ge 10^{15}$, their sum (which majorizes the total normalized error at every $N \ge 10^{15}$) is
+strictly decreasing for all $N \ge 10^{15}$, even though raw un-majorized quantities such as
+$\mathrm{M3}$ or $U_a(N)/N^{3/2}$ can oscillate locally across denominator cutoffs and residue classes.
 \end{proof}
 
 Evaluating the resulting explicit bounds at $N_0 = 10^{15}$ in \texttt{cert\_analytic\_arb.cpp}
@@ -1300,16 +1300,16 @@ upper-bound component satisfies:
 \item \emph{Major ($S_1$) upper bound} (scaling with $N^{-3/8} W_B L^{1/2}$ times the normalized Section~\ref{sec:S2-L4}
       bound): $\le -\frac{3}{8} + 0.014 + 0.009 + 0.042 = -0.310 < 0$;
 \item \emph{Major ($E_2$) upper bound} ($\propto N^{-1/4} W_B$): $\le -\frac{1}{4} + 0.014 = -0.236 < 0$;
-\item \emph{Major ($E_2^2$) upper bound} ($\propto N^{-1/2} \Phi_{\mathrm{ub}}(Q)^2 (\ln B + 1) W_B^2 \ln(2B+1)$,
-      scaling as $(\ln N)^4(\ln\ln N)^2 N^{-1/2}$):
+\item \emph{Major ($E_2^2$) upper bound} (scaling with $N^{-1/2}\Phi_{\mathrm{ub}}(Q)^2(\ln B + 1)W_B^2\ln(2B+1)$,
+      i.e.\ $(\ln N)^4(\ln\ln N)^2 N^{-1/2}$):
       $\le -\frac{1}{2} + 2(0.005) + 4(0.014) = -0.434 < 0$;
 \item \emph{Misc upper bounds} ($18.75/\sqrt{B} \propto N^{-1/8}$ and $1.65(\ln N)N^{-1/4} \propto N^{-1/4} L$):
       $\le -\frac{1}{8}$ and $\le -\frac{1}{4} + 0.017 < -0.23 < 0$.
 \end{itemize}
 Every closed-form upper-bound component is strictly decreasing for all $N \ge 10^{26}$, so their
-sum—which majorizes the total normalized error at every even $N \ge 10^{26}$—is strictly decreasing
-for all $N \ge 10^{26}$ (even though raw un-majorized quantities such as $U_{\mathrm{HL}}(N)/N^2$
-can oscillate across residue classes).
+sum (which majorizes the total normalized error at every even $N \ge 10^{26}$) is strictly decreasing
+for all $N \ge 10^{26}$, even though raw un-majorized quantities such as $U_{\mathrm{HL}}(N)/N^2$
+can oscillate across residue classes.
 \end{proof}
 
 \begin{table}[ht]
